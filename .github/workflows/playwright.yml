@@ -33,11 +33,6 @@ on:
         description: 'Record ID of target release'
         required: false
         default: 0
-      max_parallel:
-        type: number
-        description: 'Maximum concurrent test shard jobs'
-        required: false
-        default: 40
 env:
   CI: true
   SYS_ADMIN_USERNAME: ${{ secrets.SYS_ADMIN_USERNAME }}
@@ -125,7 +120,7 @@ jobs:
       image: mcr.microsoft.com/playwright:v1.61.0-jammy
     strategy:
       fail-fast: false
-      max-parallel: ${{ inputs.max_parallel }}
+      max-parallel: 40
       matrix:
         project: [chrome, edge, api]
         shard: ${{ fromJson(needs.generate_shards.outputs.shards) }}
@@ -204,7 +199,7 @@ jobs:
         run: npx playwright merge-reports --reporter html ./all-blob-reports
       - name: Generate performance report
         env:
-          MAX_PARALLEL: ${{ inputs.max_parallel }}
+          MAX_PARALLEL: 40
         run: node ./scripts/generatePerfReport.mjs --input all-perf-metrics --output-dir playwright-report
       - name: Upload HTML report
         uses: actions/upload-artifact@v7
