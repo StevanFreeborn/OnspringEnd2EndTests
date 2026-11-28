@@ -455,134 +455,139 @@ test.describe('attachment field', () => {
     });
   });
 
-  test('Make an Attachment Field public', async ({ sysAdminActor, app, role, testUserActor, txtFile }) => {
+  test.describe(() => {
     test.slow();
-    test.info().annotations.push({
-      type: AnnotationType.TestId,
-      description: 'Test-97',
+
+    test('Make an Attachment Field public', async ({ sysAdminActor, app, role, testUserActor, txtFile }) => {
+      test.info().annotations.push({
+        type: AnnotationType.TestId,
+        description: 'Test-97',
+      });
+
+      const field = new AttachmentField({
+        name: FakeDataFactory.createFakeFieldName(),
+        permissions: [new LayoutItemPermission({ roleName: role.name, read: false, update: false })],
+      });
+      const tabName = 'Tab 2';
+      const sectionName = 'Section 1';
+      let recordId: number;
+
+      await test.step('Add the attachment field', async () => {
+        await sysAdminActor.attemptsTo(
+          AppTasks.gotoAppLayoutTab(app.id),
+          FieldTasks.addFromGrid(field),
+          AppTasks.openLayoutDesigner(),
+          AppTasks.dragFieldOntoLayout({
+            tabName,
+            sectionName,
+            column: 0,
+            row: 0,
+            fieldName: field.name,
+          }),
+          AppTasks.saveAndCloseLayout()
+        );
+      });
+
+      await test.step('Create a record with a value in the attachment field as system admin', async () => {
+        await sysAdminActor.attemptsTo(ContentTasks.gotoAdd(app.id));
+        await sysAdminActor.asks(
+          ContentQuestions.uploadAttachment({
+            tabName,
+            sectionName,
+            fieldName: field.name,
+            filePath: txtFile.path,
+          })
+        );
+        await sysAdminActor.attemptsTo(ContentTasks.saveRecord());
+        recordId = await sysAdminActor.asks(ContentQuestions.currentRecordId());
+      });
+
+      await test.step('Navigate to created record as test user who does not have access to the field by their role', async () => {
+        await testUserActor.attemptsTo(ContentTasks.gotoView(app.id, recordId));
+      });
+
+      await test.step('Verify the field is not visible', async () => {
+        const section = await testUserActor.asks(ContentQuestions.section({ tabName, sectionName }));
+        await testUserActor
+          .browse()
+          .check(ContentRecordTargets.attachmentFieldInSection(section, field.name))
+          .isHidden();
+      });
+
+      await test.step('Update the attachment field so that it is public', async () => {
+        await sysAdminActor.attemptsTo(
+          AppTasks.gotoAppLayoutTab(app.id),
+          FieldTasks.updatePermissionsFromGrid(field.name, [])
+        );
+      });
+
+      await test.step('Navigate to created record again as test user', async () => {
+        await testUserActor.attemptsTo(ContentTasks.gotoView(app.id, recordId));
+        await testUserActor.browse().reload();
+      });
+
+      await test.step('Verify the field is visible', async () => {
+        const section = await testUserActor.asks(ContentQuestions.section({ tabName, sectionName }));
+        await testUserActor
+          .browse()
+          .check(ContentRecordTargets.attachmentFieldInSection(section, field.name))
+          .isAttached();
+        await testUserActor
+          .browse()
+          .check(ContentRecordTargets.attachmentRowInSection(section, field.name, txtFile.name))
+          .isVisible();
+      });
     });
 
-    const field = new AttachmentField({
-      name: FakeDataFactory.createFakeFieldName(),
-      permissions: [new LayoutItemPermission({ roleName: role.name, read: false, update: false })],
-    });
-    const tabName = 'Tab 2';
-    const sectionName = 'Section 1';
-    let recordId: number;
+    test('Upload a large file to an attachment Field', async ({ sysAdminActor, app, large149mbTxtFile }) => {
+      test.info().annotations.push({
+        type: AnnotationType.TestId,
+        description: 'Test-918',
+      });
 
-    await test.step('Add the attachment field', async () => {
-      await sysAdminActor.attemptsTo(
-        AppTasks.gotoAppLayoutTab(app.id),
-        FieldTasks.addFromGrid(field),
-        AppTasks.openLayoutDesigner(),
-        AppTasks.dragFieldOntoLayout({
-          tabName,
-          sectionName,
-          column: 0,
-          row: 0,
-          fieldName: field.name,
-        }),
-        AppTasks.saveAndCloseLayout()
-      );
-    });
+      const field = new AttachmentField({
+        name: FakeDataFactory.createFakeFieldName(),
+      });
+      const tabName = 'Tab 2';
+      const sectionName = 'Section 1';
 
-    await test.step('Create a record with a value in the attachment field as system admin', async () => {
-      await sysAdminActor.attemptsTo(ContentTasks.gotoAdd(app.id));
-      await sysAdminActor.asks(
-        ContentQuestions.uploadAttachment({
-          tabName,
-          sectionName,
-          fieldName: field.name,
-          filePath: txtFile.path,
-        })
-      );
-      await sysAdminActor.attemptsTo(ContentTasks.saveRecord());
-      recordId = await sysAdminActor.asks(ContentQuestions.currentRecordId());
-    });
+      await test.step('Add the attachment field', async () => {
+        await sysAdminActor.attemptsTo(
+          AppTasks.gotoAppLayoutTab(app.id),
+          FieldTasks.addFromGrid(field),
+          AppTasks.openLayoutDesigner(),
+          AppTasks.dragFieldOntoLayout({
+            tabName,
+            sectionName,
+            column: 0,
+            row: 0,
+            fieldName: field.name,
+          }),
+          AppTasks.saveAndCloseLayout()
+        );
+      });
 
-    await test.step('Navigate to created record as test user who does not have access to the field by their role', async () => {
-      await testUserActor.attemptsTo(ContentTasks.gotoView(app.id, recordId));
-    });
+      await test.step('Create a record and upload the large file to the attachment field', async () => {
+        await sysAdminActor.attemptsTo(ContentTasks.gotoAdd(app.id));
+        await sysAdminActor.asks(
+          ContentQuestions.uploadAttachment({
+            tabName,
+            sectionName,
+            fieldName: field.name,
+            filePath: large149mbTxtFile.path,
+            timeout: 240_000,
+          })
+        );
+        await sysAdminActor.attemptsTo(ContentTasks.saveRecord());
+      });
 
-    await test.step('Verify the field is not visible', async () => {
-      const section = await testUserActor.asks(ContentQuestions.section({ tabName, sectionName }));
-      await testUserActor.browse().check(ContentRecordTargets.attachmentFieldInSection(section, field.name)).isHidden();
-    });
-
-    await test.step('Update the attachment field so that it is public', async () => {
-      await sysAdminActor.attemptsTo(
-        AppTasks.gotoAppLayoutTab(app.id),
-        FieldTasks.updatePermissionsFromGrid(field.name, [])
-      );
-    });
-
-    await test.step('Navigate to created record again as test user', async () => {
-      await testUserActor.attemptsTo(ContentTasks.gotoView(app.id, recordId));
-      await testUserActor.browse().reload();
-    });
-
-    await test.step('Verify the field is visible', async () => {
-      const section = await testUserActor.asks(ContentQuestions.section({ tabName, sectionName }));
-      await testUserActor
-        .browse()
-        .check(ContentRecordTargets.attachmentFieldInSection(section, field.name))
-        .isAttached();
-      await testUserActor
-        .browse()
-        .check(ContentRecordTargets.attachmentRowInSection(section, field.name, txtFile.name))
-        .isVisible();
-    });
-  });
-
-  test('Upload a large file to an attachment Field', async ({ sysAdminActor, app, large149mbTxtFile }) => {
-    test.slow();
-    test.info().annotations.push({
-      type: AnnotationType.TestId,
-      description: 'Test-918',
-    });
-
-    const field = new AttachmentField({
-      name: FakeDataFactory.createFakeFieldName(),
-    });
-    const tabName = 'Tab 2';
-    const sectionName = 'Section 1';
-
-    await test.step('Add the attachment field', async () => {
-      await sysAdminActor.attemptsTo(
-        AppTasks.gotoAppLayoutTab(app.id),
-        FieldTasks.addFromGrid(field),
-        AppTasks.openLayoutDesigner(),
-        AppTasks.dragFieldOntoLayout({
-          tabName,
-          sectionName,
-          column: 0,
-          row: 0,
-          fieldName: field.name,
-        }),
-        AppTasks.saveAndCloseLayout()
-      );
-    });
-
-    await test.step('Create a record and upload the large file to the attachment field', async () => {
-      await sysAdminActor.attemptsTo(ContentTasks.gotoAdd(app.id));
-      await sysAdminActor.asks(
-        ContentQuestions.uploadAttachment({
-          tabName,
-          sectionName,
-          fieldName: field.name,
-          filePath: large149mbTxtFile.path,
-          timeout: 240_000,
-        })
-      );
-      await sysAdminActor.attemptsTo(ContentTasks.saveRecord());
-    });
-
-    await test.step('Verify the file was uploaded successfully', async () => {
-      const section = await sysAdminActor.asks(ContentQuestions.section({ tabName, sectionName }));
-      await sysAdminActor
-        .browse()
-        .check(ContentRecordTargets.attachmentRowInSection(section, field.name, large149mbTxtFile.name))
-        .isVisible();
+      await test.step('Verify the file was uploaded successfully', async () => {
+        const section = await sysAdminActor.asks(ContentQuestions.section({ tabName, sectionName }));
+        await sysAdminActor
+          .browse()
+          .check(ContentRecordTargets.attachmentRowInSection(section, field.name, large149mbTxtFile.name))
+          .isVisible();
+      });
     });
   });
 

@@ -1288,160 +1288,163 @@ test.describe('Outcomes', () => {
     });
   });
 
-  test('Configure a create multiple records outcome with a defined batch', async ({
-    sourceApp,
-    triggerApp,
-    targetApp,
-    sysAdminActor,
-  }) => {
+  test.describe(() => {
     test.slow();
-    test.info().annotations.push({
-      type: AnnotationType.TestId,
-      description: 'Test-739',
-    });
 
-    const listField = new ListField({
-      name: 'List Field',
-      values: [new ListValue({ value: 'No' }), new ListValue({ value: 'Yes' })],
-    });
+    test('Configure a create multiple records outcome with a defined batch', async ({
+      sourceApp,
+      triggerApp,
+      targetApp,
+      sysAdminActor,
+    }) => {
+      test.info().annotations.push({
+        type: AnnotationType.TestId,
+        description: 'Test-739',
+      });
 
-    const referenceFieldSourceToTrigger = new ReferenceField({
-      name: 'Triggering Record',
-      reference: triggerApp.name,
-    });
+      const listField = new ListField({
+        name: 'List Field',
+        values: [new ListValue({ value: 'No' }), new ListValue({ value: 'Yes' })],
+      });
 
-    const referenceFieldTargetToSource = new ReferenceField({
-      name: 'Source Record',
-      reference: sourceApp.name,
-    });
+      const referenceFieldSourceToTrigger = new ReferenceField({
+        name: 'Triggering Record',
+        reference: triggerApp.name,
+      });
 
-    const referenceFieldTargetToTrigger = new ReferenceField({
-      name: 'Trigger Record',
-      reference: triggerApp.name,
-    });
+      const referenceFieldTargetToSource = new ReferenceField({
+        name: 'Source Record',
+        reference: sourceApp.name,
+      });
 
-    const parallelReferenceField = new ParallelReferenceField({
-      name: targetApp.name,
-    });
+      const referenceFieldTargetToTrigger = new ReferenceField({
+        name: 'Trigger Record',
+        reference: triggerApp.name,
+      });
 
-    const tabName = 'Tab 2';
-    const sectionName = 'Section 1';
+      const parallelReferenceField = new ParallelReferenceField({
+        name: targetApp.name,
+      });
 
-    const filterRule = new AutoNumberRuleWithValue({
-      fieldName: 'Record Id',
-      operator: 'Equals',
-      value: 0,
-    });
+      const tabName = 'Tab 2';
+      const sectionName = 'Section 1';
 
-    const triggerWithCreateMultipleRecordsOutcome = new Trigger({
-      name: FakeDataFactory.createFakeTriggerName(),
-      status: true,
-      ruleSet: new SimpleRuleLogic({
-        rules: [
-          new ListRuleWithValues({
-            fieldName: listField.name,
-            operator: 'Changed To',
-            values: ['Yes'],
-          }),
-        ],
-      }),
-      outcomes: [
-        new CmroOnSaveWithDefinedLibraryOutcome({
-          status: true,
-          definitions: [
-            new DefinedLibraryContentDefinition({
-              sourceApp: sourceApp.name,
-              targetApp: targetApp.name,
-              dataFilterLogic: new SimpleRuleLogic({
-                rules: [filterRule],
-              }),
+      const filterRule = new AutoNumberRuleWithValue({
+        fieldName: 'Record Id',
+        operator: 'Equals',
+        value: 0,
+      });
+
+      const triggerWithCreateMultipleRecordsOutcome = new Trigger({
+        name: FakeDataFactory.createFakeTriggerName(),
+        status: true,
+        ruleSet: new SimpleRuleLogic({
+          rules: [
+            new ListRuleWithValues({
+              fieldName: listField.name,
+              operator: 'Changed To',
+              values: ['Yes'],
             }),
           ],
         }),
-      ],
-    });
+        outcomes: [
+          new CmroOnSaveWithDefinedLibraryOutcome({
+            status: true,
+            definitions: [
+              new DefinedLibraryContentDefinition({
+                sourceApp: sourceApp.name,
+                targetApp: targetApp.name,
+                dataFilterLogic: new SimpleRuleLogic({
+                  rules: [filterRule],
+                }),
+              }),
+            ],
+          }),
+        ],
+      });
 
-    await test.step("Navigate to the source app's layout tab", async () => {
-      await sysAdminActor.attemptsTo(AppTasks.gotoAppLayoutTab(sourceApp.id));
-    });
+      await test.step("Navigate to the source app's layout tab", async () => {
+        await sysAdminActor.attemptsTo(AppTasks.gotoAppLayoutTab(sourceApp.id));
+      });
 
-    await test.step('Create a reference field that targets the trigger app', async () => {
-      await sysAdminActor.attemptsTo(FieldTasks.addFromGrid(referenceFieldSourceToTrigger));
-    });
+      await test.step('Create a reference field that targets the trigger app', async () => {
+        await sysAdminActor.attemptsTo(FieldTasks.addFromGrid(referenceFieldSourceToTrigger));
+      });
 
-    await test.step('Create a record in the source app', async () => {
-      await sysAdminActor.attemptsTo(ContentTasks.gotoAdd(sourceApp.id), ContentTasks.saveRecord());
-      filterRule.value = await sysAdminActor.asks(ContentQuestions.currentRecordId());
-    });
+      await test.step('Create a record in the source app', async () => {
+        await sysAdminActor.attemptsTo(ContentTasks.gotoAdd(sourceApp.id), ContentTasks.saveRecord());
+        filterRule.value = await sysAdminActor.asks(ContentQuestions.currentRecordId());
+      });
 
-    await test.step("Navigate to the target app's layout tab", async () => {
-      await sysAdminActor.attemptsTo(AppTasks.gotoAppLayoutTab(targetApp.id));
-    });
+      await test.step("Navigate to the target app's layout tab", async () => {
+        await sysAdminActor.attemptsTo(AppTasks.gotoAppLayoutTab(targetApp.id));
+      });
 
-    await test.step('Create a reference field that targets the source app', async () => {
-      await sysAdminActor.attemptsTo(FieldTasks.addFromGrid(referenceFieldTargetToSource));
-    });
+      await test.step('Create a reference field that targets the source app', async () => {
+        await sysAdminActor.attemptsTo(FieldTasks.addFromGrid(referenceFieldTargetToSource));
+      });
 
-    await test.step('Create a reference field that targets the trigger app', async () => {
-      await sysAdminActor.attemptsTo(FieldTasks.addFromGrid(referenceFieldTargetToTrigger));
-    });
+      await test.step('Create a reference field that targets the trigger app', async () => {
+        await sysAdminActor.attemptsTo(FieldTasks.addFromGrid(referenceFieldTargetToTrigger));
+      });
 
-    await test.step("Navigate to the trigger app's layout tab", async () => {
-      await sysAdminActor.attemptsTo(AppTasks.gotoAppLayoutTab(triggerApp.id));
-    });
+      await test.step("Navigate to the trigger app's layout tab", async () => {
+        await sysAdminActor.attemptsTo(AppTasks.gotoAppLayoutTab(triggerApp.id));
+      });
 
-    await test.step('Create a list field', async () => {
-      await sysAdminActor.attemptsTo(FieldTasks.addFromGrid(listField));
-    });
+      await test.step('Create a list field', async () => {
+        await sysAdminActor.attemptsTo(FieldTasks.addFromGrid(listField));
+      });
 
-    await test.step('Add the list field and parallel reference field to the trigger app layout', async () => {
-      await sysAdminActor.attemptsTo(AppTasks.openLayoutDesigner());
+      await test.step('Add the list field and parallel reference field to the trigger app layout', async () => {
+        await sysAdminActor.attemptsTo(AppTasks.openLayoutDesigner());
 
-      for (const field of [parallelReferenceField, listField]) {
+        for (const field of [parallelReferenceField, listField]) {
+          await sysAdminActor.attemptsTo(
+            AppTasks.dragFieldOntoLayout({
+              tabName,
+              sectionName,
+              column: 0,
+              row: 0,
+              fieldName: field.name,
+            })
+          );
+        }
+
+        await sysAdminActor.attemptsTo(AppTasks.saveAndCloseLayout());
+      });
+
+      await test.step("Navigate to the trigger app's trigger tab", async () => {
+        await sysAdminActor.attemptsTo(AppTasks.gotoAppTriggersTab(triggerApp.id));
+      });
+
+      await test.step('Add a trigger with create multiple records outcome that has a defined batch definition', async () => {
+        await sysAdminActor.attemptsTo(TriggerTasks.addTrigger(triggerWithCreateMultipleRecordsOutcome));
+      });
+
+      await test.step('Create a record in the trigger app', async () => {
+        await sysAdminActor.attemptsTo(ContentTasks.gotoAdd(triggerApp.id), ContentTasks.saveRecord());
+      });
+
+      await test.step('Update list field to yes', async () => {
         await sysAdminActor.attemptsTo(
-          AppTasks.dragFieldOntoLayout({
+          ContentTasks.selectListField({
             tabName,
             sectionName,
-            column: 0,
-            row: 0,
-            fieldName: field.name,
-          })
+            fieldName: listField.name,
+            value: 'Yes',
+          }),
+          ContentTasks.saveEditedRecord()
         );
-      }
+      });
 
-      await sysAdminActor.attemptsTo(AppTasks.saveAndCloseLayout());
-    });
-
-    await test.step("Navigate to the trigger app's trigger tab", async () => {
-      await sysAdminActor.attemptsTo(AppTasks.gotoAppTriggersTab(triggerApp.id));
-    });
-
-    await test.step('Add a trigger with create multiple records outcome that has a defined batch definition', async () => {
-      await sysAdminActor.attemptsTo(TriggerTasks.addTrigger(triggerWithCreateMultipleRecordsOutcome));
-    });
-
-    await test.step('Create a record in the trigger app', async () => {
-      await sysAdminActor.attemptsTo(ContentTasks.gotoAdd(triggerApp.id), ContentTasks.saveRecord());
-    });
-
-    await test.step('Update list field to yes', async () => {
-      await sysAdminActor.attemptsTo(
-        ContentTasks.selectListField({
-          tabName,
-          sectionName,
-          fieldName: listField.name,
-          value: 'Yes',
-        }),
-        ContentTasks.saveEditedRecord()
-      );
-    });
-
-    await test.step('Verify records are created in the target app', async () => {
-      const section = await sysAdminActor.asks(ContentQuestions.section({ tabName, sectionName }));
-      await sysAdminActor
-        .browse()
-        .check(ContentRecordTargets.referenceRecordRowInSection(section, targetApp.name, '1'))
-        .isVisible();
+      await test.step('Verify records are created in the target app', async () => {
+        const section = await sysAdminActor.asks(ContentQuestions.section({ tabName, sectionName }));
+        await sysAdminActor
+          .browse()
+          .check(ContentRecordTargets.referenceRecordRowInSection(section, targetApp.name, '1'))
+          .isVisible();
+      });
     });
   });
 

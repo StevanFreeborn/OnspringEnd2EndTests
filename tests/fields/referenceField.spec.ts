@@ -493,86 +493,89 @@ test.describe('reference field', () => {
     });
   });
 
-  test('Make a Reference Field public', async ({ sysAdminActor, referencedApp, app, role, testUserActor }) => {
+  test.describe(() => {
     test.slow();
-    test.info().annotations.push({
-      type: AnnotationType.TestId,
-      description: 'Test-125',
-    });
 
-    const field = new ReferenceField({
-      name: FakeDataFactory.createFakeFieldName(),
-      reference: referencedApp.name,
-      permissions: [new LayoutItemPermission({ roleName: role.name, read: false, update: false })],
-    });
-    const tabName = 'Tab 2';
-    const sectionName = 'Section 1';
-    let recordId: number;
-    let referencedRecordId: number;
+    test('Make a Reference Field public', async ({ sysAdminActor, referencedApp, app, role, testUserActor }) => {
+      test.info().annotations.push({
+        type: AnnotationType.TestId,
+        description: 'Test-125',
+      });
 
-    await test.step('Add the reference field', async () => {
-      await sysAdminActor.attemptsTo(
-        AppTasks.gotoAppLayoutTab(app.id),
-        FieldTasks.addFromGrid(field),
-        AppTasks.openLayoutDesigner(),
-        AppTasks.dragFieldOntoLayout({
-          tabName,
-          sectionName,
-          column: 0,
-          row: 0,
-          fieldName: field.name,
-        }),
-        AppTasks.saveAndCloseLayout()
-      );
-    });
+      const field = new ReferenceField({
+        name: FakeDataFactory.createFakeFieldName(),
+        reference: referencedApp.name,
+        permissions: [new LayoutItemPermission({ roleName: role.name, read: false, update: false })],
+      });
+      const tabName = 'Tab 2';
+      const sectionName = 'Section 1';
+      let recordId: number;
+      let referencedRecordId: number;
 
-    await test.step('Create a record with a value in the reference field as system admin', async () => {
-      await sysAdminActor.attemptsTo(ContentTasks.gotoAdd(app.id));
-      referencedRecordId = await sysAdminActor.asks(
-        ContentQuestions.createNewReferencedRecord({
-          tabName,
-          sectionName,
-          fieldName: field.name,
-        })
-      );
-      await sysAdminActor.attemptsTo(ContentTasks.saveRecord());
-      recordId = await sysAdminActor.asks(ContentQuestions.currentRecordId());
-    });
+      await test.step('Add the reference field', async () => {
+        await sysAdminActor.attemptsTo(
+          AppTasks.gotoAppLayoutTab(app.id),
+          FieldTasks.addFromGrid(field),
+          AppTasks.openLayoutDesigner(),
+          AppTasks.dragFieldOntoLayout({
+            tabName,
+            sectionName,
+            column: 0,
+            row: 0,
+            fieldName: field.name,
+          }),
+          AppTasks.saveAndCloseLayout()
+        );
+      });
 
-    await test.step('Navigate to created record as test user who does not have access to the field by their role', async () => {
-      await testUserActor.attemptsTo(ContentTasks.gotoView(app.id, recordId));
-    });
+      await test.step('Create a record with a value in the reference field as system admin', async () => {
+        await sysAdminActor.attemptsTo(ContentTasks.gotoAdd(app.id));
+        referencedRecordId = await sysAdminActor.asks(
+          ContentQuestions.createNewReferencedRecord({
+            tabName,
+            sectionName,
+            fieldName: field.name,
+          })
+        );
+        await sysAdminActor.attemptsTo(ContentTasks.saveRecord());
+        recordId = await sysAdminActor.asks(ContentQuestions.currentRecordId());
+      });
 
-    await test.step('Verify the field is not visible', async () => {
-      const section = await testUserActor.asks(ContentQuestions.section({ tabName, sectionName }));
-      await testUserActor
-        .browse()
-        .check(ContentRecordTargets.readOnlyReferenceFieldInSection(section, field.name))
-        .isHidden();
-    });
+      await test.step('Navigate to created record as test user who does not have access to the field by their role', async () => {
+        await testUserActor.attemptsTo(ContentTasks.gotoView(app.id, recordId));
+      });
 
-    await test.step('Update the reference field so that it is public', async () => {
-      await sysAdminActor.attemptsTo(
-        AppTasks.gotoAppLayoutTab(app.id),
-        FieldTasks.updatePermissionsFromGrid(field.name, [])
-      );
-    });
+      await test.step('Verify the field is not visible', async () => {
+        const section = await testUserActor.asks(ContentQuestions.section({ tabName, sectionName }));
+        await testUserActor
+          .browse()
+          .check(ContentRecordTargets.readOnlyReferenceFieldInSection(section, field.name))
+          .isHidden();
+      });
 
-    await test.step('Navigate to created record again as test user', async () => {
-      await testUserActor.attemptsTo(ContentTasks.gotoView(app.id, recordId));
-      await testUserActor.browse().reload();
-    });
+      await test.step('Update the reference field so that it is public', async () => {
+        await sysAdminActor.attemptsTo(
+          AppTasks.gotoAppLayoutTab(app.id),
+          FieldTasks.updatePermissionsFromGrid(field.name, [])
+        );
+      });
 
-    await test.step('Verify the field is visible', async () => {
-      const section = await testUserActor.asks(ContentQuestions.section({ tabName, sectionName }));
-      await testUserActor
-        .browse()
-        .check(ContentRecordTargets.readOnlyReferenceFieldInSection(section, field.name))
-        .isVisible();
-      await testUserActor
-        .browse()
-        .check(ContentRecordTargets.readOnlyReferenceRecordRowInSection(section, field.name, referencedRecordId))
-        .isVisible();
+      await test.step('Navigate to created record again as test user', async () => {
+        await testUserActor.attemptsTo(ContentTasks.gotoView(app.id, recordId));
+        await testUserActor.browse().reload();
+      });
+
+      await test.step('Verify the field is visible', async () => {
+        const section = await testUserActor.asks(ContentQuestions.section({ tabName, sectionName }));
+        await testUserActor
+          .browse()
+          .check(ContentRecordTargets.readOnlyReferenceFieldInSection(section, field.name))
+          .isVisible();
+        await testUserActor
+          .browse()
+          .check(ContentRecordTargets.readOnlyReferenceRecordRowInSection(section, field.name, referencedRecordId))
+          .isVisible();
+      });
     });
   });
 });

@@ -613,72 +613,75 @@ test.describe('dashboard', () => {
     });
   });
 
-  test('Set a dashboard as your default dashboard', async ({
-    report,
-    container,
-    sysAdminActor,
-    testUserActor,
-    user,
-  }) => {
+  test.describe(() => {
     test.slow();
-    test.info().annotations.push({
-      type: AnnotationType.TestId,
-      description: 'Test-329',
-    });
 
-    const dashboards = [
-      new Dashboard({
-        name: FakeDataFactory.createFakeDashboardName(),
-        containers: [container.name],
-        items: [
-          {
-            item: report,
-            row: 0,
-            column: 0,
-          },
-        ],
-      }),
-      new Dashboard({
-        name: FakeDataFactory.createFakeDashboardName(),
-        containers: [container.name],
-        items: [
-          {
-            item: report,
-            row: 0,
-            column: 0,
-          },
-        ],
-      }),
-    ];
+    test('Set a dashboard as your default dashboard', async ({
+      report,
+      container,
+      sysAdminActor,
+      testUserActor,
+      user,
+    }) => {
+      test.info().annotations.push({
+        type: AnnotationType.TestId,
+        description: 'Test-329',
+      });
 
-    dashboardsToDelete.push(...dashboards.map(d => d.name));
+      const dashboards = [
+        new Dashboard({
+          name: FakeDataFactory.createFakeDashboardName(),
+          containers: [container.name],
+          items: [
+            {
+              item: report,
+              row: 0,
+              column: 0,
+            },
+          ],
+        }),
+        new Dashboard({
+          name: FakeDataFactory.createFakeDashboardName(),
+          containers: [container.name],
+          items: [
+            {
+              item: report,
+              row: 0,
+              column: 0,
+            },
+          ],
+        }),
+      ];
 
-    await test.step('Navigate to the Dashboards admin page', async () => {
-      await sysAdminActor.attemptsTo(DashboardTasks.gotoAdminPage());
-    });
+      dashboardsToDelete.push(...dashboards.map(d => d.name));
 
-    await test.step('Create the dashboards', async () => {
-      for (const dashboard of dashboards) {
-        await sysAdminActor.attemptsTo(
-          DashboardTasks.createFromAdminPage(dashboard.name),
-          DashboardTasks.updateInDesigner(dashboard),
-          DashboardTasks.saveAndCloseDesigner()
+      await test.step('Navigate to the Dashboards admin page', async () => {
+        await sysAdminActor.attemptsTo(DashboardTasks.gotoAdminPage());
+      });
+
+      await test.step('Create the dashboards', async () => {
+        for (const dashboard of dashboards) {
+          await sysAdminActor.attemptsTo(
+            DashboardTasks.createFromAdminPage(dashboard.name),
+            DashboardTasks.updateInDesigner(dashboard),
+            DashboardTasks.saveAndCloseDesigner()
+          );
+        }
+      });
+
+      await test.step('Set default dashboard and logout', async () => {
+        await testUserActor.attemptsTo(
+          DashboardTasks.gotoDashboard(),
+          SidebarNavTasks.setDefaultDashboard(dashboards[1].name),
+          SidebarNavTasks.logout()
         );
-      }
-    });
+      });
 
-    await test.step('Set default dashboard and logout', async () => {
-      await testUserActor.attemptsTo(
-        DashboardTasks.gotoDashboard(),
-        SidebarNavTasks.setDefaultDashboard(dashboards[1].name),
-        SidebarNavTasks.logout()
-      );
-    });
-
-    await test.step('Log in as user and verify default dashboard', async () => {
-      await testUserActor.attemptsTo(AuthTasks.login(user.username, user.password));
-      await testUserActor.browse().waitForUrl(DashboardTargets.pathRegex);
-      await testUserActor.browse().check(DashboardPageTargets.breadcrumbTitle).hasText(dashboards[1].name);
+      await test.step('Log in as user and verify default dashboard', async () => {
+        await testUserActor.attemptsTo(AuthTasks.login(user.username, user.password));
+        await testUserActor.browse().waitForUrl(DashboardTargets.pathRegex);
+        await testUserActor.browse().check(DashboardPageTargets.breadcrumbTitle).hasText(dashboards[1].name);
+      });
     });
   });
 

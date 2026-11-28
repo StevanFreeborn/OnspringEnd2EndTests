@@ -58,7 +58,9 @@ test.describe('reference question', () => {
   });
 
   test.afterAll('Delete the referenced app created during the test', async ({ sysAdminActor }) => {
-    await sysAdminActor.attemptsTo(AppTasks.deleteApps([referencedApp.name]));
+    if (referencedApp) {
+      await sysAdminActor.attemptsTo(AppTasks.deleteApps([referencedApp.name]));
+    }
   });
 
   test('Create a reference question', async ({ sysAdminActor }) => {
