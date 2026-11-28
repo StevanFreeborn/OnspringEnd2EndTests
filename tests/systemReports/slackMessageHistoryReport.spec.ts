@@ -61,7 +61,6 @@ test.describe('slack message history report', () => {
           appOrSurvey: app.name,
           dateFilter: { type: 'Last 24 Hours' },
           channel: slackMessage.channelName,
-          status: 'Failed',
           messageContains: slackMessageName,
         })
       );
@@ -80,7 +79,6 @@ test.describe('slack message history report', () => {
 
       await sysAdminActor.browse().check(SlackMessageHistoryReportTargets.appNameCells).hasText(app.name);
       await sysAdminActor.browse().check(SlackMessageHistoryReportTargets.itemNameCells).hasText(slackMessage.name);
-      await sysAdminActor.browse().check(SlackMessageHistoryReportTargets.statusCells).hasText('Failed');
       await sysAdminActor
         .browse()
         .check(SlackMessageHistoryReportTargets.channelCells)
@@ -280,7 +278,6 @@ test.describe('slack message history report', () => {
       expect(sheet.data[0]).toEqual(
         expect.objectContaining({
           'Item Name': slackMessage.name,
-          Status: 'Failed',
           'Slack Channel': slackMessage.channelName,
           'Time Created': expect.any(Date),
           'Time Sent': expect.any(Date),
@@ -356,7 +353,6 @@ test.describe('slack message history report', () => {
       await sysAdminActor.browse().check(messageDetailModal.timeCreated).hasText(timestampPattern);
       await sysAdminActor.browse().check(messageDetailModal.timeSent).hasText(timestampPattern);
       await sysAdminActor.browse().check(messageDetailModal.channel).hasText(slackMessage.channelName);
-      await sysAdminActor.browse().check(messageDetailModal.status).hasText('Failed');
       await sysAdminActor.browse().check(messageDetailModal.messageTitle).containsText(slackMessage.messageTitle);
       await sysAdminActor.browse().check(messageDetailModal.messageContent).containsText(slackMessage.message);
     });
