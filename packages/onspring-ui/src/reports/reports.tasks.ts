@@ -462,6 +462,8 @@ export const ReportTasks = {
   waitUntilLoaded:
     (): Task<WebActor> =>
     async (actor: WebActor): Promise<void> => {
+      await actor.browse().waitForState(ReportPageTargets.loadingIndicator, 'hidden');
+      await actor.browse().waitForState(ReportPageTargets.gridLoadingMask, 'hidden');
       await actor.browse().waitForState(ReportPageTargets.copyrightPatentInfo, 'hidden');
     },
 
@@ -527,7 +529,10 @@ export const ReportTasks = {
   selectAllRecords:
     (): Task<WebActor> =>
     async (actor: WebActor): Promise<void> => {
+      await actor.browse().waitForState(ReportPageTargets.gridLoadingMask, 'hidden');
+      await actor.browse().waitForState(ReportPageTargets.firstGridRow, 'visible');
       await actor.browse().click(ReportPageTargets.selectAllCheckbox);
+      await actor.browse().check(ReportPageTargets.selectAllCheckbox).isChecked();
     },
 
   bulkEdit:
@@ -547,9 +552,13 @@ export const ReportTasks = {
         }
       }
 
+      const recordListResponse = actor
+        .browse()
+        .waitForResponse((r: Response) => ReportPageTargets.recordListPathRegex.test(r.url()) && r.status() === 200);
       await actor.browse().click(ReportPageTargets.bulkEditModal.saveButton);
       await actor.browse().waitForState(ReportPageTargets.bulkEditModal.progressDialog, 'visible');
       await actor.browse().waitForState(ReportPageTargets.bulkEditModal.progressDialog, 'hidden');
+      await recordListResponse;
       await actor.browse().waitForUrl(ReportPageTargets.pathRegex);
       await actor.attemptsTo(ReportTasks.waitUntilLoaded());
     },
@@ -560,9 +569,13 @@ export const ReportTasks = {
       await actor.browse().click(ReportPageTargets.bulkActionButton);
       await actor.browse().waitForState(ReportPageTargets.bulkActionMenu, 'visible');
       await actor.browse().click(ReportPageTargets.bulkActionMenuItem('Delete Selected Records'));
+      const recordListResponse = actor
+        .browse()
+        .waitForResponse((r: Response) => ReportPageTargets.recordListPathRegex.test(r.url()) && r.status() === 200);
       await actor.browse().click(DeleteDialogTargets.deleteButton);
       await actor.browse().waitForState(ReportPageTargets.bulkDeleteDialog.progressDialog, 'visible');
       await actor.browse().waitForDetached(ReportPageTargets.bulkDeleteDialog.progressDialog);
+      await recordListResponse;
       await actor.browse().waitForUrl(ReportPageTargets.pathRegex);
       await actor.attemptsTo(ReportTasks.waitUntilLoaded());
     },

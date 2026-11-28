@@ -26,6 +26,8 @@ export const ReportQuestions = {
   columnCellTexts:
     (fieldName: string): Question<WebActor, string[]> =>
     async (actor: WebActor): Promise<string[]> => {
+      await actor.browse().waitForState(ReportPageTargets.gridLoadingMask, 'hidden');
+      await actor.browse().waitForState(ReportPageTargets.firstGridHeader, 'visible');
       const headers = await actor.browse().getAllTexts(ReportPageTargets.gridHeaders);
       let fieldIndex = -1;
 

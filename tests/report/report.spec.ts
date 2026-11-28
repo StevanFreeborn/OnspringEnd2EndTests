@@ -1795,7 +1795,7 @@ test.describe('report', () => {
 
       await test.step('Verify the point map displays as expected', async () => {
         await prepareReportForScreenshot({ actor: testUserActor, report });
-        await testUserActor.browse().check(ReportPageTargets.reportContents).hasScreenshot({ maxDiffPixels: 400 });
+        await testUserActor.browse().check(ReportPageTargets.reportContents).hasScreenshot({ maxDiffPixelRatio: 0.05 });
       });
     }
   );

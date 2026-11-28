@@ -344,7 +344,11 @@ export const ReportPageTargets = {
   copyrightPatentInfo: (page: Page): Locator => page.getByText('U.S. Patent No. 11,507,628'),
   breadcrumb: (page: Page): Locator => page.locator('.bcrumb-container'),
   reportContents: (page: Page): Locator => page.locator('#report-contents'),
+  loadingIndicator: (page: Page): Locator => page.locator('#report-contents .report-loading-indicator'),
   dataGridContainer: reportDataGrid,
+  gridLoadingMask: (page: Page): Locator => reportDataGrid(page).locator('.k-loading-mask'),
+  firstGridHeader: (page: Page): Locator => reportDataGrid(page).locator('thead th').first(),
+  firstGridRow: (page: Page): Locator => reportDataGrid(page).locator('tbody tr').first(),
   gridHeaders: (page: Page): Locator => reportDataGrid(page).locator('thead th'),
   columnHeader:
     (pattern: string | RegExp): Target =>
