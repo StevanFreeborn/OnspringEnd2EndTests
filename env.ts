@@ -28,6 +28,14 @@ const envSchema = z
       z.literal('AZURE_UK'),
     ]),
     RECORD_HAR: z.enum(['true', 'false', 'TRUE', 'FALSE']).transform(v => v.toLowerCase() === 'true'),
+    COLLECT_PERF_METRICS: z
+      .enum(['true', 'false', 'TRUE', 'FALSE'])
+      .transform(v => v.toLowerCase() === 'true')
+      .optional(),
+    SHARD: z
+      .string()
+      .transform(v => (!v ? undefined : v))
+      .optional(),
     ALPHA_INSTANCE_URL: z.string(),
     BETA_INSTANCE_URL: z.string(),
     QA_INSTANCE_URL: z.string(),

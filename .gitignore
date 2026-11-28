@@ -25,3 +25,5 @@ fixtures/testFiles/remote/
 .agent-runs/
 .stagehand-worktrees/
 .stagehand-runs/
+perf-metrics/
+all-perf-metrics/

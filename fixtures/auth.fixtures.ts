@@ -1,4 +1,4 @@
-import { Browser, Page, Response, TestInfo } from '@playwright/test';
+import { Browser, BrowserContext, Page, Request, Response, TestInfo } from '@playwright/test';
 import { User } from '@stevanfreeborn/onspring-models';
 import { AuthTasks, DashboardTargets } from '@stevanfreeborn/onspring-ui';
 import { WebActor } from '@stevanfreeborn/screenplay-playwright';
@@ -6,6 +6,23 @@ import fs from 'fs';
 import path from 'path';
 import { env } from '../env';
 import { BASE_URL, SYS_ADMIN_AUTH_PATH, isCI } from '../playwright.config';
+
+type PerfMetricRecord = {
+  ts: number;
+  method: string;
+  route: string;
+  status: number;
+  ttfbMs: number | null;
+  totalMs: number | null;
+  resourceType: string;
+  project: string;
+  shard: string;
+  testTitle: string;
+  failureText?: string;
+};
+
+const TRACKED_RESOURCE_TYPES = new Set(['document', 'xhr', 'fetch']);
+const PERF_METRICS_DIR = path.join(process.cwd(), 'perf-metrics');
 
 export async function sysAdminPage(
   { browser }: { browser: Browser },
@@ -96,6 +113,10 @@ export async function createBaseAuthPage(
 
   const page = await context.newPage();
 
+  if (isCI || env.COLLECT_PERF_METRICS === true) {
+    attachPerfMetricsListeners(context, testInfo);
+  }
+
   page.on('response', errorResponseHandler);
 
   page.on('pageerror', async error => await pageErrorHandler(error, testInfo));
@@ -151,5 +172,107 @@ export async function pageErrorHandler(error: Error, testInfo: TestInfo) {
   await testInfo.attach('page-error', {
     body: JSON.stringify(err, null, 2),
     contentType: 'application/json',
+  });
+}
+
+function normalizePerfRoute(rawUrl: string): string {
+  try {
+    return new URL(rawUrl).pathname
+      .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, ':guid')
+      .replace(/\/\d+(?=\/|$)/g, '/:id');
+  } catch {
+    return rawUrl;
+  }
+}
+
+function getMetricsFilePath(testInfo: TestInfo): string {
+  const shardLabel = (env.SHARD ?? 'local').replace(/[^a-zA-Z0-9_-]/g, '-');
+  return path.join(PERF_METRICS_DIR, `metrics-${testInfo.project.name}-${shardLabel}-w${testInfo.workerIndex}.ndjson`);
+}
+
+function appendPerfMetric(metricsFilePath: string, entry: PerfMetricRecord): void {
+  try {
+    fs.appendFileSync(metricsFilePath, `${JSON.stringify(entry)}\n`);
+  } catch {
+    return;
+  }
+}
+
+async function recordFinishedRequest(
+  req: Request,
+  fallbackStart: number | undefined,
+  testInfo: TestInfo,
+  metricsFilePath: string
+): Promise<void> {
+  try {
+    const response = await req.response();
+    const timing = req.timing();
+    const ts = timing.startTime > 0 ? Math.round(timing.startTime) : (fallbackStart ?? Date.now());
+    const ttfbMs =
+      timing.responseStart >= 0 && timing.requestStart >= 0
+        ? Math.round(timing.responseStart - timing.requestStart)
+        : null;
+    const totalMs =
+      timing.responseEnd >= 0 && timing.requestStart >= 0
+        ? Math.round(timing.responseEnd - timing.requestStart)
+        : timing.responseEnd >= 0
+          ? Math.round(timing.responseEnd)
+          : null;
+
+    appendPerfMetric(metricsFilePath, {
+      ts,
+      method: req.method(),
+      route: normalizePerfRoute(req.url()),
+      status: response?.status() ?? 0,
+      ttfbMs,
+      totalMs,
+      resourceType: req.resourceType(),
+      project: testInfo.project.name,
+      shard: env.SHARD ?? 'local',
+      testTitle: testInfo.title,
+    });
+  } catch {
+    return;
+  }
+}
+
+function attachPerfMetricsListeners(context: BrowserContext, testInfo: TestInfo): void {
+  fs.mkdirSync(PERF_METRICS_DIR, { recursive: true });
+  const metricsFilePath = getMetricsFilePath(testInfo);
+  const startWallClock = new WeakMap<Request, number>();
+  const isTrackedRequest = (req: Request): boolean =>
+    req.url().startsWith(BASE_URL) && TRACKED_RESOURCE_TYPES.has(req.resourceType());
+
+  context.on('request', req => {
+    if (isTrackedRequest(req)) {
+      startWallClock.set(req, Date.now());
+    }
+  });
+
+  context.on('requestfinished', req => {
+    if (!isTrackedRequest(req)) {
+      return;
+    }
+    void recordFinishedRequest(req, startWallClock.get(req), testInfo, metricsFilePath);
+  });
+
+  context.on('requestfailed', req => {
+    if (!isTrackedRequest(req)) {
+      return;
+    }
+    const fallbackStart = startWallClock.get(req);
+    appendPerfMetric(metricsFilePath, {
+      ts: fallbackStart ?? Date.now(),
+      method: req.method(),
+      route: normalizePerfRoute(req.url()),
+      status: 0,
+      ttfbMs: null,
+      totalMs: fallbackStart ? Date.now() - fallbackStart : null,
+      resourceType: req.resourceType(),
+      project: testInfo.project.name,
+      shard: env.SHARD ?? 'local',
+      testTitle: testInfo.title,
+      failureText: req.failure()?.errorText ?? 'unknown',
+    });
   });
 }

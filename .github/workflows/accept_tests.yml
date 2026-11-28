@@ -147,6 +147,8 @@ jobs:
       - name: Build workspace packages
         run: npm run build:packages
       - name: Run your tests
+        env:
+          SHARD: ${{ matrix.shard }}
         run: |
           echo "Running tests for ${{ matrix.project }} shard ${{ matrix.shard }}"
           npx playwright test ${{ needs.check_for_test_file_changes.outputs.changed_test_files }} --project=${{ matrix.project }} --shard=${{ matrix.shard }} --repeat-each 3 --retries 1
@@ -159,6 +161,14 @@ jobs:
         with:
           name: all-blob-reports-${{ matrix.project }}-${{ strategy.job-index }}
           path: blob-report
+          retention-days: 1
+      - name: Upload perf metrics
+        if: ${{ cancelled() != true }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: perf-metrics-${{ matrix.project }}-${{ strategy.job-index }}
+          path: perf-metrics
+          if-no-files-found: ignore
           retention-days: 1
   merge_reports_and_publish:
     name: 'Merge Reports and Publish'
@@ -186,12 +196,23 @@ jobs:
           pattern: all-blob-reports-*
           merge-multiple: true
           path: all-blob-reports
+      - name: Download perf metrics
+        if: ${{ needs.run_tests.result != 'skipped' && needs.run_tests.result != 'cancelled' }}
+        uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          pattern: perf-metrics-*
+          merge-multiple: true
+          path: all-perf-metrics
       - name: Rename reports
         if: ${{ needs.run_tests.result != 'skipped' && needs.run_tests.result != 'cancelled' }}
         run: count=1; for file in $(find ./all-blob-reports -maxdepth 1 -type f -name "*.zip"); do mv "$file" "all-blob-reports/report-$count.zip"; count=$((count+1)); done
       - name: Merge into HTML Report
         if: ${{ needs.run_tests.result != 'skipped' && needs.run_tests.result != 'cancelled' }}
         run: npx playwright merge-reports --reporter html ./all-blob-reports
+      - name: Generate performance report
+        if: ${{ needs.run_tests.result != 'skipped' && needs.run_tests.result != 'cancelled' }}
+        run: node ./scripts/generatePerfReport.mjs --input all-perf-metrics --output-dir playwright-report
       - name: Upload HTML report
         if: ${{ needs.run_tests.result != 'skipped' && needs.run_tests.result != 'cancelled' }}
         uses: actions/upload-artifact@v7

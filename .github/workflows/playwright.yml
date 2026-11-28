@@ -33,6 +33,11 @@ on:
         description: 'Record ID of target release'
         required: false
         default: 0
+      max_parallel:
+        type: number
+        description: 'Maximum concurrent test shard jobs'
+        required: false
+        default: 40
 env:
   CI: true
   SYS_ADMIN_USERNAME: ${{ secrets.SYS_ADMIN_USERNAME }}
@@ -120,6 +125,7 @@ jobs:
       image: mcr.microsoft.com/playwright:v1.61.0-jammy
     strategy:
       fail-fast: false
+      max-parallel: ${{ inputs.max_parallel }}
       matrix:
         project: [chrome, edge, api]
         shard: ${{ fromJson(needs.generate_shards.outputs.shards) }}
@@ -135,6 +141,8 @@ jobs:
       - name: Build workspace packages
         run: npm run build:packages
       - name: Run your tests
+        env:
+          SHARD: ${{ matrix.shard }}
         run: npx playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard }}
       - name: Rename blob-reports
         if: ${{ cancelled() != true }}
@@ -145,6 +153,14 @@ jobs:
         with:
           name: all-blob-reports-${{ matrix.project }}-${{ strategy.job-index }}
           path: blob-report
+          retention-days: 1
+      - name: Upload perf metrics
+        if: ${{ cancelled() != true }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: perf-metrics-${{ matrix.project }}-${{ strategy.job-index }}
+          path: perf-metrics
+          if-no-files-found: ignore
           retention-days: 1
       - name: Upload test results
         if: ${{ cancelled() != true && github.event.inputs.record_har == 'true' }}
@@ -175,10 +191,21 @@ jobs:
           pattern: all-blob-reports-*
           merge-multiple: true
           path: all-blob-reports
+      - name: Download perf metrics
+        uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          pattern: perf-metrics-*
+          merge-multiple: true
+          path: all-perf-metrics
       - name: Rename reports
         run: count=1; for file in $(find ./all-blob-reports -maxdepth 1 -type f -name "*.zip"); do mv "$file" "all-blob-reports/report-$count.zip"; count=$((count+1)); done
       - name: Merge into HTML Report
         run: npx playwright merge-reports --reporter html ./all-blob-reports
+      - name: Generate performance report
+        env:
+          MAX_PARALLEL: ${{ inputs.max_parallel }}
+        run: node ./scripts/generatePerfReport.mjs --input all-perf-metrics --output-dir playwright-report
       - name: Upload HTML report
         uses: actions/upload-artifact@v7
         with:
