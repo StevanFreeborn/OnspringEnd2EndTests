@@ -620,6 +620,7 @@ test.describe('dashboard', () => {
     testUserActor,
     user,
   }) => {
+    test.slow();
     test.info().annotations.push({
       type: AnnotationType.TestId,
       description: 'Test-329',

@@ -450,7 +450,14 @@ export const DashboardTasks = {
     (schedule: DashboardSchedule): Task<WebActor> =>
     async (actor: WebActor): Promise<void> => {
       const sched = DashboardDesignerTargets.scheduleModal;
-      await actor.attemptsTo(DashboardTasks.openDesignerModal(DashboardDesignerTargets.schedulingLink, sched.modal));
+      const configureScheduleResponse = actor
+        .browse()
+        .waitForResponse(
+          (r: Response) => DashboardDesignerTargets.configureSchedulePathRegex.test(r.url()) && r.status() === 200
+        );
+      await actor.browse().click(DashboardDesignerTargets.schedulingLink);
+      await configureScheduleResponse;
+      await actor.browse().waitForState(sched.modal, 'visible');
 
       await actor.attemptsTo(
         StatusSwitchTasks.setAriaSwitch({

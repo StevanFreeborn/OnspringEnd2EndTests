@@ -116,6 +116,7 @@ export const DashboardPageTargets = {
 export const DashboardDesignerTargets = {
   frameSelector: '.dialog',
   savePathRegex: /\/Admin\/Dashboard\/\d+\/Design/,
+  configureSchedulePathRegex: /\/Admin\/Dashboard\/\d+\/ConfigureSchedule/,
   designerOwner: (page: Page): Locator => designerFrame(page).owner(),
   title: (page: Page): Locator => designerFrame(page).locator('.ui-dialog-title .bcrumb-end'),
   closeButton: (page: Page): Locator => page.getByRole('button', { name: 'Close' }),
