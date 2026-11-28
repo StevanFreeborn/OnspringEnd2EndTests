@@ -159,6 +159,7 @@ export const EmailTemplateTasks = {
           await actor.browse().click(DeleteDialogTargets.deleteButton);
           await deleteResponse;
           await actor.browse().waitForDetached(DeleteDialogTargets.dialog);
+          await actor.browse().waitForState(row, 'hidden');
         }
       }
     },

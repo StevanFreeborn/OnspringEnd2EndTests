@@ -6,6 +6,7 @@ export const SurveysPageTargets = {
   readSurveyListPathRegex: /\/Admin\/Survey\/SurveyListRead/,
   deleteSurveyPathRegex: /\/Admin\/Survey\/\d+\/Delete/,
   createSurveyButton: (page: Page): Locator => page.locator('.create-button'),
+  filterByInput: (page: Page): Locator => page.getByPlaceholder('Filter By'),
   surveyGrid: (page: Page): Locator => page.locator('#grid'),
   surveyRow:
     (name: string | RegExp) =>

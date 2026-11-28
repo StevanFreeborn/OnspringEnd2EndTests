@@ -1,6 +1,6 @@
 import { Page, Response } from '@playwright/test';
 import { Task } from '@stevanfreeborn/screenplay';
-import { resolveTarget, Target, WebActor } from '@stevanfreeborn/screenplay-playwright';
+import { resolveTarget, Retry, Target, WebActor } from '@stevanfreeborn/screenplay-playwright';
 import { DeleteDialogTargets } from '../dialogs/dialogs.targets.js';
 
 export type ScrollKendoGridOptions = {
@@ -26,6 +26,10 @@ export type DeleteAllMatchingGridRowsOptions = {
 };
 
 const kendoGridTargets = {
+  loadingMask:
+    (grid: Target): Target =>
+    (page: Page) =>
+      resolveTarget(page, grid).locator('.k-loading-mask').first(),
   pagerInfo:
     (grid: Target): Target =>
     (page: Page) =>
@@ -58,6 +62,8 @@ export const KendoGridTasks = {
   scrollAllIntoView:
     ({ grid, getListPagePath }: ScrollKendoGridOptions): Task<WebActor> =>
     async (actor: WebActor): Promise<void> => {
+      await actor.browse().waitForState(kendoGridTargets.loadingMask(grid), 'hidden');
+
       const pagerInfo = kendoGridTargets.pagerInfo(grid);
       const isPagerVisible = await actor.browse().isVisible(pagerInfo);
 
@@ -65,14 +71,27 @@ export const KendoGridTasks = {
         return;
       }
 
-      const pagerInfoText = await actor.browse().getText(pagerInfo);
-      const totalNumOfItems = parseInt(pagerInfoText.split(' ')[0].replace(/,/g, ''), 10);
-
-      if (Number.isNaN(totalNumOfItems) || totalNumOfItems === 0) {
+      const hasRows = await actor.browse().isVisibleWithin(kendoGridTargets.firstRow(grid), 5000);
+      if (!hasRows) {
         return;
       }
 
-      await actor.browse().isVisibleWithin(kendoGridTargets.firstRow(grid), 5000);
+      let totalNumOfItems = 0;
+      try {
+        await Retry.until<WebActor>(
+          async a => {
+            const pagerInfoText = await a.browse().getText(pagerInfo);
+            const parsed = parseInt(pagerInfoText.split(' ')[0].replace(/,/g, ''), 10);
+            if (Number.isNaN(parsed) || parsed <= 0) {
+              throw new Error(`Kendo pager info not ready yet: "${pagerInfoText}"`);
+            }
+            totalNumOfItems = parsed;
+          },
+          { intervals: [250, 500], timeout: 5000 }
+        )(actor);
+      } catch {
+        return;
+      }
 
       const rows = kendoGridTargets.rows(grid);
       const scrollableContent = kendoGridTargets.scrollableContent(grid);

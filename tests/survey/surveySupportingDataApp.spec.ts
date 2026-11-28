@@ -968,10 +968,11 @@ test.describe('survey supporting data app', () => {
       await sysAdminActor.attemptsTo(SurveyTasks.createFromSurveysPage(surveyName));
       await sysAdminActor.browse().waitForLoadState();
       await sysAdminActor.browse().click(AppDetailTargets.closeButton);
+      await sysAdminActor.browse().checkPage().doesNotHaveUrl(SurveyDetailTargets.pathRegex);
     });
 
     await test.step('Navigate to the surveys admin page', async () => {
-      await sysAdminActor.attemptsTo(SurveyTasks.goto(), SurveyTasks.scrollAllIntoView());
+      await sysAdminActor.attemptsTo(SurveyTasks.goto(), SurveyTasks.filterBy(surveyName));
       await sysAdminActor.browse().check(surveyRow).isVisible();
     });
 

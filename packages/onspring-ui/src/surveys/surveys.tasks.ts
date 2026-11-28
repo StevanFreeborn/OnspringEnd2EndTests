@@ -107,6 +107,20 @@ export const SurveyTasks = {
       getListPagePath: SurveysPageTargets.getSurveysListPath,
     }),
 
+  filterBy:
+    (searchTerm: string): Task<WebActor> =>
+    async (actor: WebActor): Promise<void> => {
+      const filterResponse = actor.browse().waitForResponse((r: Response) => {
+        if (!SurveysPageTargets.readSurveyListPathRegex.test(r.url()) || r.status() !== 200) {
+          return false;
+        }
+        const requestBody = r.request().postDataJSON() as { filter?: string } | null;
+        return requestBody?.filter === searchTerm;
+      });
+      await actor.browse().fill(SurveysPageTargets.filterByInput, searchTerm);
+      await filterResponse;
+    },
+
   gotoSurvey:
     (surveyId: number): Task<WebActor> =>
     async (actor: WebActor): Promise<void> => {
