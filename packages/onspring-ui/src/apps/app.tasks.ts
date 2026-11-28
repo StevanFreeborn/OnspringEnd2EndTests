@@ -131,8 +131,7 @@ export const AppTasks = {
         .waitForResponse(
           (r: Response) => itemListPathRegex.test(r.url()) && r.request().method() === 'POST' && r.status() === 200
         );
-      await actor.browse().goto(`/Admin/App/${appId}`);
-      await itemListResponse;
+      await Promise.all([itemListResponse, actor.browse().goto(`/Admin/App/${appId}`)]);
 
       await actor.browse().click(AppDetailTargets.layoutTabButton);
       await actor.browse().waitForState(AppLayoutTabTargets.layoutsGrid, 'visible');
@@ -182,8 +181,7 @@ export const AppTasks = {
         const requestBody = r.request().postDataJSON() as { filter?: string } | null;
         return requestBody?.filter === searchTerm;
       });
-      await actor.browse().fill(AppsPageTargets.filterByInput, searchTerm);
-      await filterResponse;
+      await Promise.all([filterResponse, actor.browse().fill(AppsPageTargets.filterByInput, searchTerm)]);
     },
 
   scrollAllIntoView: (): Task<WebActor> =>

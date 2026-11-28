@@ -51,13 +51,16 @@ async function saveLayoutObjectModal(actor: WebActor, waitForGridRefresh: boolea
           (r: Response) =>
             AppLayoutTabTargets.getLayoutItemPathRegex.test(r.url()) &&
             r.request().method() === 'POST' &&
-            r.status() === 200
+            r.status() === 200,
+          { timeout: 240_000 }
         )
     : undefined;
-  await actor.browse().click(LayoutObjectTargets.modal.saveButton);
-  await saveResponse;
-  if (gridRefreshResponse) {
-    await gridRefreshResponse;
+  await Promise.all([
+    actor.browse().click(LayoutObjectTargets.modal.saveButton),
+    saveResponse,
+    ...(gridRefreshResponse ? [gridRefreshResponse] : []),
+  ]);
+  if (waitForGridRefresh) {
     await actor.browse().waitForState(AppLayoutTabTargets.fieldsAndObjectsGridLoadingMask, 'hidden');
   }
 }

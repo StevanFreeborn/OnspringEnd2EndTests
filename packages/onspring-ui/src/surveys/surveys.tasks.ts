@@ -117,8 +117,7 @@ export const SurveyTasks = {
         const requestBody = r.request().postDataJSON() as { filter?: string } | null;
         return requestBody?.filter === searchTerm;
       });
-      await actor.browse().fill(SurveysPageTargets.filterByInput, searchTerm);
-      await filterResponse;
+      await Promise.all([filterResponse, actor.browse().fill(SurveysPageTargets.filterByInput, searchTerm)]);
     },
 
   gotoSurvey:

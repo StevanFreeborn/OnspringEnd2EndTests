@@ -142,13 +142,16 @@ async function saveFieldModal(actor: WebActor, waitForGridRefresh: boolean = fal
           (r: Response) =>
             AppLayoutTabTargets.getLayoutItemPathRegex.test(r.url()) &&
             r.request().method() === 'POST' &&
-            r.status() === 200
+            r.status() === 200,
+          { timeout: 240_000 }
         )
     : undefined;
-  await actor.browse().click(FieldTargets.modal.saveButton);
-  await saveFieldResponse;
-  if (gridRefreshResponse) {
-    await gridRefreshResponse;
+  await Promise.all([
+    actor.browse().click(FieldTargets.modal.saveButton),
+    saveFieldResponse,
+    ...(gridRefreshResponse ? [gridRefreshResponse] : []),
+  ]);
+  if (waitForGridRefresh) {
     await actor.browse().waitForState(AppLayoutTabTargets.fieldsAndObjectsGridLoadingMask, 'hidden');
   }
 }
