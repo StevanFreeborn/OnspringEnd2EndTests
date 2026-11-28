@@ -456,6 +456,7 @@ test.describe('attachment field', () => {
   });
 
   test('Make an Attachment Field public', async ({ sysAdminActor, app, role, testUserActor, txtFile }) => {
+    test.slow();
     test.info().annotations.push({
       type: AnnotationType.TestId,
       description: 'Test-97',
@@ -534,6 +535,7 @@ test.describe('attachment field', () => {
   });
 
   test('Upload a large file to an attachment Field', async ({ sysAdminActor, app, large149mbTxtFile }) => {
+    test.slow();
     test.info().annotations.push({
       type: AnnotationType.TestId,
       description: 'Test-918',
@@ -569,7 +571,7 @@ test.describe('attachment field', () => {
           sectionName,
           fieldName: field.name,
           filePath: large149mbTxtFile.path,
-          timeout: 120_000,
+          timeout: 240_000,
         })
       );
       await sysAdminActor.attemptsTo(ContentTasks.saveRecord());

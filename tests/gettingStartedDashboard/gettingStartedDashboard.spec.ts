@@ -131,7 +131,7 @@ test.describe('getting started dashboard', () => {
       await sysAdminActor
         .browse()
         .check(GettingStartedDashboardTargets.linkByName('Facebook'))
-        .opensNewTabWithUrl(/facebook\.com\/OnspringTechnologies/);
+        .opensNewTabWithUrl(/facebook\.com\/(OnspringTechnologies|login\/.*OnspringTechnologies)/i);
     });
   });
 });

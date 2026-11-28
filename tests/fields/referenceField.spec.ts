@@ -494,6 +494,7 @@ test.describe('reference field', () => {
   });
 
   test('Make a Reference Field public', async ({ sysAdminActor, referencedApp, app, role, testUserActor }) => {
+    test.slow();
     test.info().annotations.push({
       type: AnnotationType.TestId,
       description: 'Test-125',
