@@ -1,7 +1,7 @@
 import { Response } from '@playwright/test';
 import { FormattedTextBlock, LayoutItemPermission, SectionLabel } from '@stevanfreeborn/onspring-models';
 import { Task } from '@stevanfreeborn/screenplay';
-import { Target, WebActor } from '@stevanfreeborn/screenplay-playwright';
+import { Retry, Target, WebActor } from '@stevanfreeborn/screenplay-playwright';
 import { AppLayoutTabTargets } from '../apps/apps.targets.js';
 import { DualPaneSelector } from '../common/controls/dualPaneSelector.js';
 import { FieldTargets } from '../fields/fields.targets.js';
@@ -40,42 +40,80 @@ async function setLayoutObjectSecurityPermissions(actor: WebActor, permissions: 
   await actor.browse().click(modal.securityOption('Public'));
 }
 
-async function saveLayoutObjectModal(actor: WebActor): Promise<void> {
+async function saveLayoutObjectModal(actor: WebActor, waitForGridRefresh: boolean = false): Promise<void> {
   const saveResponse = actor
     .browse()
     .waitForResponse((r: Response) => LayoutObjectTargets.addOrEditPathRegex.test(r.url()) && r.status() === 200);
+  const gridRefreshResponse = waitForGridRefresh
+    ? actor
+        .browse()
+        .waitForResponse(
+          (r: Response) =>
+            AppLayoutTabTargets.getLayoutItemPathRegex.test(r.url()) &&
+            r.request().method() === 'POST' &&
+            r.status() === 200
+        )
+    : undefined;
   await actor.browse().click(LayoutObjectTargets.modal.saveButton);
   await saveResponse;
+  if (gridRefreshResponse) {
+    await gridRefreshResponse;
+    await actor.browse().waitForState(AppLayoutTabTargets.fieldsAndObjectsGridLoadingMask, 'hidden');
+  }
+}
+
+async function openMenuIfNeeded(actor: WebActor, triggerButton: Target, menu?: Target): Promise<void> {
+  if (!menu) {
+    await actor.browse().click(triggerButton);
+    return;
+  }
+
+  await Retry.until<WebActor>(
+    async a => {
+      if (!(await a.browse().isVisible(menu))) {
+        await a.browse().click(triggerButton);
+      }
+      await a.browse().waitForState(menu, 'visible', { timeout: 2_000 });
+    },
+    { intervals: [500, 1_000], timeout: 30_000 }
+  )(actor);
 }
 
 async function saveCopiedLayoutObjectModal(
   actor: WebActor,
   expectedCopyName: string,
-  options?: { timeout?: number }
+  options?: { timeout?: number; waitForGridRefresh?: boolean }
 ): Promise<void> {
   const nameInput = LayoutObjectTargets.modal.nameInput;
   await actor
     .browse()
     .waitForState(nameInput, 'visible', options?.timeout !== undefined ? { timeout: options.timeout } : undefined);
   await actor.browse().check(nameInput).hasValue(expectedCopyName);
-  await saveLayoutObjectModal(actor);
+  await saveLayoutObjectModal(actor, options?.waitForGridRefresh ?? false);
 }
 
 async function ensureDesignerObjectsTabSelected(actor: WebActor): Promise<void> {
   const designer = AppLayoutTabTargets.designer;
-  if (await actor.browse().isVisible(designer.addFieldButton)) {
-    await actor.browse().click(designer.objectsTabButton);
-  }
-  await actor.browse().waitForState(designer.addObjectButton, 'visible');
+  await Retry.until<WebActor>(
+    async a => {
+      if (!(await a.browse().isVisible(designer.addObjectButton))) {
+        await a.browse().click(designer.objectsTabButton);
+      }
+      await a.browse().waitForState(designer.addObjectButton, 'visible', { timeout: 2_000 });
+    },
+    { intervals: [500, 1_000], timeout: 30_000 }
+  )(actor);
 }
 
 async function openAndSaveNewLayoutObject(
   actor: WebActor,
   triggerButton: Target,
   menuOption: Target,
-  item: LayoutObjectModel
+  item: LayoutObjectModel,
+  waitForGridRefresh: boolean,
+  menu?: Target
 ): Promise<void> {
-  await actor.browse().click(triggerButton);
+  await openMenuIfNeeded(actor, triggerButton, menu);
   await actor.browse().click(menuOption);
 
   const addItemResponse = actor
@@ -86,7 +124,7 @@ async function openAndSaveNewLayoutObject(
 
   await fillLayoutObjectGeneralTab(actor, item);
   await setLayoutObjectSecurityPermissions(actor, item.permissions);
-  await saveLayoutObjectModal(actor);
+  await saveLayoutObjectModal(actor, waitForGridRefresh);
 }
 
 async function copyViaAddDialogAndSave(
@@ -94,16 +132,18 @@ async function copyViaAddDialogAndSave(
   triggerButton: Target,
   menuOption: Target,
   sourceObjectName: string,
-  expectedCopyName: string
+  expectedCopyName: string,
+  waitForGridRefresh: boolean,
+  menu?: Target
 ): Promise<void> {
-  await actor.browse().click(triggerButton);
+  await openMenuIfNeeded(actor, triggerButton, menu);
   await actor.browse().click(menuOption);
   await actor.browse().click(FieldTargets.addLayoutItemDialog.copyFromRadioButton);
   await actor.browse().click(FieldTargets.addLayoutItemDialog.copyFromDropdown);
   await actor.browse().click(FieldTargets.addLayoutItemDialog.copyFromOption(sourceObjectName));
   await actor.browse().click(FieldTargets.addLayoutItemDialog.continueButton);
 
-  await saveCopiedLayoutObjectModal(actor, expectedCopyName);
+  await saveCopiedLayoutObjectModal(actor, expectedCopyName, { waitForGridRefresh });
 }
 
 export const LayoutObjectTasks = {
@@ -114,7 +154,8 @@ export const LayoutObjectTasks = {
         actor,
         FieldTargets.addFieldButton,
         FieldTargets.addLayoutItemMenuOption(item.type),
-        item
+        item,
+        true
       );
     },
 
@@ -123,7 +164,14 @@ export const LayoutObjectTasks = {
     async (actor: WebActor): Promise<void> => {
       const designer = AppLayoutTabTargets.designer;
       await ensureDesignerObjectsTabSelected(actor);
-      await openAndSaveNewLayoutObject(actor, designer.addObjectButton, designer.addObjectMenuOption(item.type), item);
+      await openAndSaveNewLayoutObject(
+        actor,
+        designer.addObjectButton,
+        designer.addObjectMenuOption(item.type),
+        item,
+        false,
+        designer.addObjectMenu
+      );
       await actor.browse().waitForState(designer.objectFromBank(item.name), 'visible');
     },
 
@@ -133,7 +181,7 @@ export const LayoutObjectTasks = {
       await actor.browse().hover(FieldTargets.rowByName(sourceObjectName));
       await actor.browse().click(FieldTargets.copyButtonInRow(sourceObjectName));
 
-      await saveCopiedLayoutObjectModal(actor, expectedCopyName, options);
+      await saveCopiedLayoutObjectModal(actor, expectedCopyName, { ...options, waitForGridRefresh: true });
     },
 
   copyFromAddFieldButton:
@@ -144,7 +192,8 @@ export const LayoutObjectTasks = {
         FieldTargets.addFieldButton,
         FieldTargets.addLayoutItemMenuOption(itemType),
         sourceObjectName,
-        expectedCopyName
+        expectedCopyName,
+        true
       );
     },
 
@@ -158,7 +207,9 @@ export const LayoutObjectTasks = {
         designer.addObjectButton,
         designer.addObjectMenuOption(itemType),
         sourceObjectName,
-        expectedCopyName
+        expectedCopyName,
+        false,
+        designer.addObjectMenu
       );
     },
 
@@ -171,7 +222,7 @@ export const LayoutObjectTasks = {
       const nameInput = LayoutObjectTargets.modal.nameInput;
       await actor.browse().waitForState(nameInput, 'visible');
       await actor.browse().fill(nameInput, updatedObjectName);
-      await saveLayoutObjectModal(actor);
+      await saveLayoutObjectModal(actor, true);
     },
 
   updatePermissionsFromGrid:
@@ -181,7 +232,7 @@ export const LayoutObjectTasks = {
       await actor.browse().click(FieldTargets.editButtonInRow(objectName));
 
       await setLayoutObjectSecurityPermissions(actor, permissions);
-      await saveLayoutObjectModal(actor);
+      await saveLayoutObjectModal(actor, true);
     },
 
   deleteFromGrid: (objectName: string): Task<WebActor> => FieldTasks.deleteFromGrid(objectName),

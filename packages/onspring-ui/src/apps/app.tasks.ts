@@ -1,7 +1,7 @@
 import { Response } from '@playwright/test';
 import { LayoutItem, TEST_APP_NAME, TextField } from '@stevanfreeborn/onspring-models';
 import { Task } from '@stevanfreeborn/screenplay';
-import { Target, WebActor } from '@stevanfreeborn/screenplay-playwright';
+import { Retry, Target, WebActor } from '@stevanfreeborn/screenplay-playwright';
 import { DualPaneSelector } from '../common/controls/dualPaneSelector.js';
 import { KendoGridTasks } from '../common/controls/kendoGrid.js';
 import { StatusSwitchTasks } from '../common/controls/statusSwitch.js';
@@ -36,16 +36,30 @@ export type UpdateLayoutPropertiesOptions = {
   roleNames?: string[];
 };
 
+async function waitForLayoutDesignerReady(actor: WebActor): Promise<void> {
+  const designer = AppLayoutTabTargets.designer;
+  await actor.browse().waitForState(designer.dialog, 'visible');
+  await actor.browse().waitForState(designer.editLayoutPropertiesLink, 'visible');
+  await actor.browse().waitForState(designer.canvasSection, 'visible');
+  await actor.browse().waitForState(designer.resourcesTabStrip, 'visible');
+  await actor.browse().waitForState(designer.addFieldButton, 'visible');
+  await actor.browse().waitForState(designer.addObjectButton, 'hidden');
+}
+
 async function ensureDesignerItemsTab(actor: WebActor, tab: 'fields' | 'objects'): Promise<void> {
   const designer = AppLayoutTabTargets.designer;
-  if (tab === 'fields' && (await actor.browse().isVisible(designer.addObjectButton))) {
-    await actor.browse().click(designer.fieldsTabButton);
-    return;
-  }
+  const targetButton = tab === 'fields' ? designer.addFieldButton : designer.addObjectButton;
+  const tabButton = tab === 'fields' ? designer.fieldsTabButton : designer.objectsTabButton;
 
-  if (tab === 'objects' && (await actor.browse().isVisible(designer.addFieldButton))) {
-    await actor.browse().click(designer.objectsTabButton);
-  }
+  await Retry.until<WebActor>(
+    async a => {
+      if (!(await a.browse().isVisible(targetButton))) {
+        await a.browse().click(tabButton);
+      }
+      await a.browse().waitForState(targetButton, 'visible', { timeout: 2_000 });
+    },
+    { intervals: [500, 1_000], timeout: 30_000 }
+  )(actor);
 }
 
 async function resolveClampedIndex(actor: WebActor, dropzones: Target, desiredIndex?: number): Promise<number> {
@@ -111,9 +125,19 @@ export const AppTasks = {
   gotoAppLayoutTab:
     (appId: number): Task<WebActor> =>
     async (actor: WebActor): Promise<void> => {
+      const itemListPathRegex = new RegExp(`/Admin/App/${appId}/Layout/ItemListPage`);
+      const itemListResponse = actor
+        .browse()
+        .waitForResponse(
+          (r: Response) => itemListPathRegex.test(r.url()) && r.request().method() === 'POST' && r.status() === 200
+        );
       await actor.browse().goto(`/Admin/App/${appId}`);
+      await itemListResponse;
+
       await actor.browse().click(AppDetailTargets.layoutTabButton);
       await actor.browse().waitForState(AppLayoutTabTargets.layoutsGrid, 'visible');
+      await actor.browse().waitForState(AppLayoutTabTargets.fieldsAndObjectsGridFirstRow, 'visible');
+      await actor.browse().waitForState(AppLayoutTabTargets.fieldsAndObjectsGridLoadingMask, 'hidden');
     },
 
   gotoAppDocumentsTab:
@@ -151,9 +175,13 @@ export const AppTasks = {
   filterBy:
     (searchTerm: string): Task<WebActor> =>
     async (actor: WebActor): Promise<void> => {
-      const filterResponse = actor
-        .browse()
-        .waitForResponse((r: Response) => r.url().includes(AppsPageTargets.getAppsListPath) && r.status() === 200);
+      const filterResponse = actor.browse().waitForResponse((r: Response) => {
+        if (!r.url().includes(AppsPageTargets.getAppsListPath) || r.status() !== 200) {
+          return false;
+        }
+        const requestBody = r.request().postDataJSON() as { filter?: string } | null;
+        return requestBody?.filter === searchTerm;
+      });
       await actor.browse().fill(AppsPageTargets.filterByInput, searchTerm);
       await filterResponse;
     },
@@ -449,7 +477,7 @@ export const AppTasks = {
         );
       await actor.browse().click(AppLayoutTabTargets.layoutRowByName(layoutName));
       await getLayoutDesignResponse;
-      await actor.browse().waitForTimeout(1000);
+      await waitForLayoutDesignerReady(actor);
     },
 
   addTextFieldInLayoutDesigner:
@@ -543,8 +571,7 @@ export const AppTasks = {
       await actor.browse().click(AppLayoutTabTargets.addLayoutLink);
       await actor.browse().fill(CreateDialogTargets.nameInput, layoutName);
       await actor.browse().click(CreateDialogTargets.saveButton);
-      await actor.browse().waitForState(AppLayoutTabTargets.designer.dialog, 'visible');
-      await actor.browse().waitForState(AppLayoutTabTargets.designer.editLayoutPropertiesLink, 'visible');
+      await waitForLayoutDesignerReady(actor);
     },
 
   copyLayout:
@@ -555,8 +582,7 @@ export const AppTasks = {
       await actor.browse().click(AppLayoutTabTargets.copyLayoutButtonInRow(layoutName));
       await actor.browse().fill(AppLayoutTabTargets.copyLayoutDialog.layoutNameInput, copiedLayoutName);
       await actor.browse().click(AppLayoutTabTargets.copyLayoutDialog.copyButton);
-      await actor.browse().waitForState(AppLayoutTabTargets.designer.dialog, 'visible');
-      await actor.browse().waitForState(AppLayoutTabTargets.designer.editLayoutPropertiesLink, 'visible');
+      await waitForLayoutDesignerReady(actor);
     },
 
   deleteLayout:

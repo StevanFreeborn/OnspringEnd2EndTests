@@ -16,7 +16,7 @@ import {
   TimeSpanField,
 } from '@stevanfreeborn/onspring-models';
 import { Task } from '@stevanfreeborn/screenplay';
-import { WebActor } from '@stevanfreeborn/screenplay-playwright';
+import { Retry, Target, WebActor } from '@stevanfreeborn/screenplay-playwright';
 import { AppLayoutTabTargets } from '../apps/apps.targets.js';
 import { TabbedColorPickerTasks } from '../common/controls/tabbedColorPicker.js';
 import { DeleteDialogTargets } from '../common/dialogs/dialogs.targets.js';
@@ -131,12 +131,38 @@ async function setFieldSecurityPermissions(
   }
 }
 
-async function saveFieldModal(actor: WebActor): Promise<void> {
+async function saveFieldModal(actor: WebActor, waitForGridRefresh: boolean = false): Promise<void> {
   const saveFieldResponse = actor
     .browse()
     .waitForResponse((r: Response) => FieldTargets.addOrEditFieldPathRegex.test(r.url()) && r.status() === 200);
+  const gridRefreshResponse = waitForGridRefresh
+    ? actor
+        .browse()
+        .waitForResponse(
+          (r: Response) =>
+            AppLayoutTabTargets.getLayoutItemPathRegex.test(r.url()) &&
+            r.request().method() === 'POST' &&
+            r.status() === 200
+        )
+    : undefined;
   await actor.browse().click(FieldTargets.modal.saveButton);
   await saveFieldResponse;
+  if (gridRefreshResponse) {
+    await gridRefreshResponse;
+    await actor.browse().waitForState(AppLayoutTabTargets.fieldsAndObjectsGridLoadingMask, 'hidden');
+  }
+}
+
+async function openDesignerAddMenu(actor: WebActor, triggerButton: Target, menu: Target): Promise<void> {
+  await Retry.until<WebActor>(
+    async a => {
+      if (!(await a.browse().isVisible(menu))) {
+        await a.browse().click(triggerButton);
+      }
+      await a.browse().waitForState(menu, 'visible', { timeout: 2_000 });
+    },
+    { intervals: [500, 1_000], timeout: 30_000 }
+  )(actor);
 }
 
 async function saveCopiedFieldModal(
@@ -153,7 +179,7 @@ async function saveCopiedFieldModal(
     await actor.browse().waitForState(FieldTargets.modal.selectedGridFields(frameNumber), 'visible');
   }
 
-  await saveFieldModal(actor);
+  await saveFieldModal(actor, frameNumber === 0);
 }
 
 async function ensureDesignerFieldsTabSelected(actor: WebActor): Promise<void> {
@@ -179,7 +205,7 @@ export const FieldTasks = {
 
       await fillFieldGeneralTab(actor, field, 0);
       await setFieldSecurityPermissions(actor, field.permissions, 0);
-      await saveFieldModal(actor);
+      await saveFieldModal(actor, true);
     },
 
   addFromLayoutDesigner:
@@ -188,7 +214,7 @@ export const FieldTasks = {
       const designer = AppLayoutTabTargets.designer;
       await ensureDesignerFieldsTabSelected(actor);
 
-      await actor.browse().click(designer.addFieldButton);
+      await openDesignerAddMenu(actor, designer.addFieldButton, designer.addFieldMenu);
       await actor.browse().click(designer.addFieldMenuOption(field.type));
 
       const addItemResponse = actor
@@ -235,7 +261,7 @@ export const FieldTasks = {
       const designer = AppLayoutTabTargets.designer;
       await ensureDesignerFieldsTabSelected(actor);
 
-      await actor.browse().click(designer.addFieldButton);
+      await openDesignerAddMenu(actor, designer.addFieldButton, designer.addFieldMenu);
       await actor.browse().click(designer.addFieldMenuOption(itemType));
       await actor.browse().click(FieldTargets.addLayoutItemDialog.copyFromRadioButton);
       await actor.browse().click(FieldTargets.addLayoutItemDialog.copyFromDropdown);
@@ -254,7 +280,7 @@ export const FieldTasks = {
       const nameInput = FieldTargets.modal.nameInput(0);
       await actor.browse().waitForState(nameInput, 'visible');
       await actor.browse().fill(nameInput, updatedFieldName);
-      await saveFieldModal(actor);
+      await saveFieldModal(actor, true);
     },
 
   updatePermissionsFromGrid:
@@ -264,7 +290,7 @@ export const FieldTasks = {
       await actor.browse().click(FieldTargets.editButtonInRow(fieldName));
 
       await setFieldSecurityPermissions(actor, permissions, 0);
-      await saveFieldModal(actor);
+      await saveFieldModal(actor, true);
     },
 
   updateOpenFormulaModal:
@@ -302,5 +328,6 @@ export const FieldTasks = {
         .waitForResponse((r: Response) => FieldTargets.deleteLayoutItemPathRegex.test(r.url()) && r.status() === 200);
       await actor.browse().click(DeleteDialogTargets.deleteButton);
       await deleteResponse;
+      await actor.browse().waitForDetached(DeleteDialogTargets.dialog);
     },
 };

@@ -956,6 +956,7 @@ test.describe('app', () => {
     await test.step('Create the app to be deleted', async () => {
       await sysAdminActor.attemptsTo(AppTasks.create(appName));
       await sysAdminActor.browse().click(AppDetailTargets.closeButton);
+      await sysAdminActor.browse().checkPage().doesNotHaveUrl(AppDetailTargets.pathRegex);
     });
 
     await test.step('Navigate to apps admin page', async () => {

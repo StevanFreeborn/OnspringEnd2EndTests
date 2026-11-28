@@ -258,7 +258,11 @@ const designerTabButton =
 export const AppLayoutTabTargets = {
   layoutsGrid,
   fieldsAndObjectsGrid: (page: Page) => page.locator('#grid-layout-items').first(),
+  fieldsAndObjectsGridLoadingMask: (page: Page) =>
+    page.locator('#grid-layout-items').first().locator('.k-loading-mask'),
   fieldsAndObjectsGridRows: (page: Page) => page.locator('#grid-layout-items').first().locator('.k-grid-content tr'),
+  fieldsAndObjectsGridFirstRow: (page: Page) =>
+    page.locator('#grid-layout-items').first().locator('.k-grid-content tr').first(),
   fieldOrObjectRowByName:
     (name: string | RegExp): Target =>
     (page: Page) =>
@@ -295,12 +299,16 @@ export const AppLayoutTabTargets = {
       layoutDesignerFrame(page).getByRole('link', { name: 'Edit Layout Properties' }),
     configureTabSetLink: (page: Page) => layoutDesignerFrame(page).getByRole('link', { name: 'Configure Tab Set' }),
     tabOrientationSelected: (page: Page) => layoutDesignerFrame(page).locator('#canvas-orientation .selected'),
+    resourcesTabStrip: (page: Page) =>
+      layoutDesignerFrame(page).locator('.item-container #tabstrip-container.k-tabstrip').first(),
     fieldsTabButton: (page: Page) =>
       layoutDesignerFrame(page).locator('.item-container').first().locator('#tabstrip-container').getByText('Fields'),
     objectsTabButton: (page: Page) =>
       layoutDesignerFrame(page).locator('.item-container').first().locator('#tabstrip-container').getByText('Objects'),
     addFieldButton: (page: Page) => layoutDesignerFrame(page).getByTitle('Add Field'),
     addObjectButton: (page: Page) => layoutDesignerFrame(page).getByTitle('Add Object'),
+    addFieldMenu: (page: Page) => layoutDesignerFrame(page).locator('[data-add-menu="field"]').first(),
+    addObjectMenu: (page: Page) => layoutDesignerFrame(page).locator('[data-add-menu="object"]').first(),
     addFieldMenuOption:
       (fieldType: string): Target =>
       (page: Page) =>
