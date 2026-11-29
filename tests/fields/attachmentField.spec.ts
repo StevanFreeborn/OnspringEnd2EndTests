@@ -21,6 +21,7 @@ import {
 import { WebActor } from '@stevanfreeborn/screenplay-playwright';
 import { ActorFixture, AppFixture, test as base, RoleFixture, UserFixture } from '../../fixtures';
 import { AnnotationType } from '../annotations';
+import { Tags } from '../tags';
 
 type AttachmentFieldTestFixtures = {
   app: App;
@@ -539,56 +540,60 @@ test.describe('attachment field', () => {
       });
     });
 
-    test('Upload a large file to an attachment Field', async ({ sysAdminActor, app, large149mbTxtFile }) => {
-      test.info().annotations.push({
-        type: AnnotationType.TestId,
-        description: 'Test-918',
-      });
+    test(
+      'Upload a large file to an attachment Field',
+      { tag: [Tags.Serial] },
+      async ({ sysAdminActor, app, large149mbTxtFile }) => {
+        test.info().annotations.push({
+          type: AnnotationType.TestId,
+          description: 'Test-918',
+        });
 
-      const field = new AttachmentField({
-        name: FakeDataFactory.createFakeFieldName(),
-      });
-      const tabName = 'Tab 2';
-      const sectionName = 'Section 1';
+        const field = new AttachmentField({
+          name: FakeDataFactory.createFakeFieldName(),
+        });
+        const tabName = 'Tab 2';
+        const sectionName = 'Section 1';
 
-      await test.step('Add the attachment field', async () => {
-        await sysAdminActor.attemptsTo(
-          AppTasks.gotoAppLayoutTab(app.id),
-          FieldTasks.addFromGrid(field),
-          AppTasks.openLayoutDesigner(),
-          AppTasks.dragFieldOntoLayout({
-            tabName,
-            sectionName,
-            column: 0,
-            row: 0,
-            fieldName: field.name,
-          }),
-          AppTasks.saveAndCloseLayout()
-        );
-      });
+        await test.step('Add the attachment field', async () => {
+          await sysAdminActor.attemptsTo(
+            AppTasks.gotoAppLayoutTab(app.id),
+            FieldTasks.addFromGrid(field),
+            AppTasks.openLayoutDesigner(),
+            AppTasks.dragFieldOntoLayout({
+              tabName,
+              sectionName,
+              column: 0,
+              row: 0,
+              fieldName: field.name,
+            }),
+            AppTasks.saveAndCloseLayout()
+          );
+        });
 
-      await test.step('Create a record and upload the large file to the attachment field', async () => {
-        await sysAdminActor.attemptsTo(ContentTasks.gotoAdd(app.id));
-        await sysAdminActor.asks(
-          ContentQuestions.uploadAttachment({
-            tabName,
-            sectionName,
-            fieldName: field.name,
-            filePath: large149mbTxtFile.path,
-            timeout: 240_000,
-          })
-        );
-        await sysAdminActor.attemptsTo(ContentTasks.saveRecord());
-      });
+        await test.step('Create a record and upload the large file to the attachment field', async () => {
+          await sysAdminActor.attemptsTo(ContentTasks.gotoAdd(app.id));
+          await sysAdminActor.asks(
+            ContentQuestions.uploadAttachment({
+              tabName,
+              sectionName,
+              fieldName: field.name,
+              filePath: large149mbTxtFile.path,
+              timeout: 240_000,
+            })
+          );
+          await sysAdminActor.attemptsTo(ContentTasks.saveRecord());
+        });
 
-      await test.step('Verify the file was uploaded successfully', async () => {
-        const section = await sysAdminActor.asks(ContentQuestions.section({ tabName, sectionName }));
-        await sysAdminActor
-          .browse()
-          .check(ContentRecordTargets.attachmentRowInSection(section, field.name, large149mbTxtFile.name))
-          .isVisible();
-      });
-    });
+        await test.step('Verify the file was uploaded successfully', async () => {
+          const section = await sysAdminActor.asks(ContentQuestions.section({ tabName, sectionName }));
+          await sysAdminActor
+            .browse()
+            .check(ContentRecordTargets.attachmentRowInSection(section, field.name, large149mbTxtFile.name))
+            .isVisible();
+        });
+      }
+    );
   });
 
   test('Upload a file that exceeds the max file size limit to an attachment Field', async ({

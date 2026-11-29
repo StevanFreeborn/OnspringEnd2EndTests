@@ -8,7 +8,7 @@ import {
   TEST_KEY_METRIC_NAME,
 } from '@stevanfreeborn/onspring-models';
 import { Task } from '@stevanfreeborn/screenplay';
-import { Target, WebActor } from '@stevanfreeborn/screenplay-playwright';
+import { Retry, Target, WebActor } from '@stevanfreeborn/screenplay-playwright';
 import { DualPaneSelector } from '../common/controls/dualPaneSelector.js';
 import { ReferenceFieldGrid } from '../common/controls/referenceFieldGrid.js';
 import { TabbedColorPickerTasks } from '../common/controls/tabbedColorPicker.js';
@@ -18,10 +18,17 @@ import { DashboardTasks } from './dashboards.tasks.js';
 import { KeyMetricTargets } from './keyMetrics.targets.js';
 
 async function selectModalOption(actor: WebActor, selectorTarget: Target, optionName: string): Promise<void> {
-  await actor.browse().click(selectorTarget);
   const optionTarget = KeyMetricTargets.modal.pageOptionByName(optionName);
-  await actor.browse().waitForState(optionTarget, 'visible');
-  await actor.browse().click(optionTarget);
+  await actor.attemptsTo(
+    Retry.until(
+      async retryActor => {
+        await retryActor.browse().click(selectorTarget);
+        await retryActor.browse().waitForState(optionTarget, 'visible', { timeout: 5_000 });
+        await retryActor.browse().click(optionTarget);
+      },
+      { intervals: [500, 1_000, 2_000], timeout: 30_000 }
+    )
+  );
 }
 
 async function selectRecord(actor: WebActor, recordName: string): Promise<void> {

@@ -112,9 +112,60 @@ jobs:
           echo "Total shards: $num_of_shards"
           echo "shards=${shards_array[@]}"
           echo "shards=$json_shards_array" >> $GITHUB_OUTPUT
+  run_serial_tests:
+    name: 'Playwright Serial Tests - ${{ github.event.inputs.environment }} - ${{ matrix.project }}'
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.61.0-jammy
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        project: [chrome, edge]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: lts/*
+      - name: Install dependencies
+        run: npm install
+      - name: Build workspace packages
+        run: npm run build:packages
+      - name: Run serial tests
+        env:
+          SHARD: serial-${{ matrix.project }}
+        run: npx playwright test --project=${{ matrix.project }} --grep @serial
+      - name: Rename blob-reports
+        if: ${{ cancelled() != true }}
+        run: for file in blob-report/*; do [ -f "$file" ] && mv "$file" "blob-report/serial-${{ matrix.project }}-$(basename "$file")"; done
+      - name: Upload blob report
+        if: ${{ cancelled() != true }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: all-blob-reports-serial-${{ matrix.project }}
+          path: blob-report
+          retention-days: 1
+      - name: Upload perf metrics
+        if: ${{ cancelled() != true }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: perf-metrics-serial-${{ matrix.project }}
+          path: perf-metrics
+          if-no-files-found: ignore
+          retention-days: 1
+      - name: Upload test results
+        if: ${{ cancelled() != true && github.event.inputs.record_har == 'true' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-serial-${{ matrix.project }}
+          path: test-results
+          retention-days: 1
   run_tests:
     name: 'Playwright Tests - ${{ github.event.inputs.environment }} - ${{ matrix.project }} - Shard ${{ matrix.shard }}'
-    needs: generate_shards
+    if: ${{ !cancelled() && needs.generate_shards.result == 'success' }}
+    needs: [generate_shards, run_serial_tests]
     runs-on: ubuntu-latest
     container:
       image: mcr.microsoft.com/playwright:v1.61.0-jammy
@@ -138,7 +189,7 @@ jobs:
       - name: Run your tests
         env:
           SHARD: ${{ matrix.shard }}
-        run: npx playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard }}
+        run: npx playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard }} --grep-invert @serial
       - name: Rename blob-reports
         if: ${{ cancelled() != true }}
         run: for file in blob-report/*; do [ -f "$file" ] && mv "$file" "blob-report/${{ matrix.project }}-$(basename "$file")"; done
@@ -167,7 +218,7 @@ jobs:
   merge_reports_and_publish:
     name: 'Merge Reports and Publish'
     if: ${{ cancelled() != true }}
-    needs: [run_tests]
+    needs: [run_tests, run_serial_tests]
     runs-on: ubuntu-latest
     outputs:
       reportName: ${{ steps.report_directory_name.outputs.value }}
@@ -212,7 +263,7 @@ jobs:
         run: echo "value=$(($(date '+%s%N' | cut -b1-13) / 1))" >> $GITHUB_OUTPUT
       - name: Create report directory name
         id: report_directory_name
-        run: echo "value=${{ steps.date.outputs.value }}-${{ env.TEST_ENV }}-${{ needs.run_tests.result }}-${{ github.workflow }}-${{ github.run_number }}-${{ github.run_attempt }}" >> $GITHUB_OUTPUT
+        run: echo "value=${{ steps.date.outputs.value }}-${{ env.TEST_ENV }}-${{ (needs.run_tests.result == 'success' && needs.run_serial_tests.result == 'success') && 'success' || 'failure' }}-${{ github.workflow }}-${{ github.run_number }}-${{ github.run_attempt }}" >> $GITHUB_OUTPUT
       - name: Rename reports
         run: mv playwright-report ${{ steps.report_directory_name.outputs.value }}
       - name: Upload HTML report
@@ -226,7 +277,7 @@ jobs:
   add_result_to_corp:
     name: 'Add Test Run Result to Corp'
     if: ${{ github.event.inputs.add_result_to_corp == 'true' && cancelled() != true  }}
-    needs: [run_tests, merge_reports_and_publish]
+    needs: [run_tests, run_serial_tests, merge_reports_and_publish]
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -242,7 +293,7 @@ jobs:
           ONSPRING_CORP_API_KEY: ${{ secrets.ONSPRING_CORP_API_KEY }}
           RELEASE_RECORD_ID: ${{ github.event.inputs.release_record_id }}
           ENVIRONMENT: ${{ github.event.inputs.environment }}
-          RUN_RESULT: ${{ needs.run_tests.result }}
+          RUN_RESULT: ${{ (needs.run_tests.result == 'success' && needs.run_serial_tests.result == 'success') && 'success' || 'failure' }}
           REPORT_NAME: ${{ needs.merge_reports_and_publish.outputs.reportName }}
           WORKFLOW_NUMBER: ${{ github.run_number }}
           WORKFLOW_ATTEMPT: ${{ github.run_attempt }}
@@ -250,7 +301,7 @@ jobs:
   cleanup:
     name: 'Cleanup test artifacts'
     if: ${{ !cancelled() }}
-    needs: [generate_shards, run_tests]
+    needs: [generate_shards, run_serial_tests, run_tests]
     runs-on: ubuntu-latest
     container:
       image: mcr.microsoft.com/playwright:v1.61.0-jammy
