@@ -120,7 +120,7 @@ jobs:
       image: mcr.microsoft.com/playwright:v1.61.0-jammy
     strategy:
       fail-fast: false
-      max-parallel: 40
+      max-parallel: 15
       matrix:
         project: [chrome, edge, api]
         shard: ${{ fromJson(needs.generate_shards.outputs.shards) }}
@@ -199,7 +199,7 @@ jobs:
         run: npx playwright merge-reports --reporter html ./all-blob-reports
       - name: Generate performance report
         env:
-          MAX_PARALLEL: 40
+          MAX_PARALLEL: 15
         run: node ./scripts/generatePerfReport.mjs --input all-perf-metrics --output-dir playwright-report
       - name: Upload HTML report
         uses: actions/upload-artifact@v7
