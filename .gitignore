@@ -21,8 +21,6 @@ apiSetupResults/
 fixtures/testFiles/remote/
 **/dist/
 *.tsbuildinfo
-.agent-worktrees/
-.agent-runs/
 .stagehand-worktrees/
 .stagehand-runs/
 perf-metrics/

@@ -26,8 +26,6 @@ export default defineConfig([
     '**/test-results',
     '**/scripts',
     '**/dist',
-    '**/.agent-worktrees',
-    '**/.agent-runs',
     '**/.stagehand-worktrees',
     '**/.stagehand-runs',
     'eslint.config.mjs',
