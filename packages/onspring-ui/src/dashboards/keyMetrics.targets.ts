@@ -96,7 +96,7 @@ export const KeyMetricTargets = {
     pageOptionByName:
       (name: string): Target =>
       (page: Page): Locator =>
-        page.getByRole('option', { name }),
+        page.locator('.k-animation-container:visible').getByRole('option', { name }),
   },
 
   selectRecordModal: {

@@ -100,4 +100,35 @@ describe('screenplay-playwright', () => {
     assert.equal(typeof actor.browse().check(locator).containsText, 'function');
     assert.equal(typeof actor.browse().checkPage().doesNotHaveUrl, 'function');
   });
+
+  it('retries BrowserActions goto and reload on transient 502/503/504 responses', async () => {
+    let gotoAttempt = 0;
+    let reloadAttempt = 0;
+    const page = createFakePage({
+      url: () => 'https://example.test/Public/Login',
+      async goto(url) {
+        this.calls.push(['goto', url]);
+        gotoAttempt++;
+        return {
+          status: () => (gotoAttempt === 1 ? 502 : 200),
+          url: () => `https://example.test${url}`,
+        };
+      },
+      async reload() {
+        this.calls.push(['reload']);
+        reloadAttempt++;
+        return {
+          status: () => (reloadAttempt === 1 ? 503 : 200),
+          url: () => 'https://example.test/Public/Login',
+        };
+      },
+    });
+    const actor = WebActor.using('Alice', page);
+
+    await actor.browse().goto('/Public/Login');
+    await actor.browse().reload();
+
+    assert.equal(gotoAttempt, 2);
+    assert.equal(reloadAttempt, 2);
+  });
 });

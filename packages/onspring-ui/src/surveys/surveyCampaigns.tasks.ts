@@ -79,14 +79,13 @@ export const SurveyCampaignTasks = {
         .waitForResponse(
           (r: Response) => SurveyCampaignsTabTargets.addStep2PathRegex.test(r.url()) && r.status() === 200
         );
+      const reloadResponse = actor
+        .browse()
+        .waitForResponse(
+          (r: Response) => SurveyCampaignsTabTargets.reloadCampaignsPathRegex.test(r.url()) && r.status() === 200
+        );
 
       if (campaign.type === 'Public') {
-        const reloadResponse = actor
-          .browse()
-          .waitForResponse(
-            (r: Response) => SurveyCampaignsTabTargets.reloadCampaignsPathRegex.test(r.url()) && r.status() === 200
-          );
-
         await actor.browse().click(AddCampaignDialogTargets.saveButton);
         await saveResponse;
         await reloadResponse;
@@ -96,6 +95,7 @@ export const SurveyCampaignTasks = {
 
       await actor.browse().click(AddCampaignDialogTargets.saveButton);
       await saveResponse;
+      await reloadResponse;
       await actor.browse().waitForState(AddCampaignDialogTargets.dialog, 'hidden');
       await actor.browse().waitForState(EditCampaignDialogTargets.iframe, 'attached');
       await actor.browse().waitForState(EditCampaignDialogTargets.dialog, 'visible');
@@ -228,20 +228,26 @@ export const SurveyCampaignTasks = {
         }
       }
 
+      const expectsReload =
+        updates.name !== undefined || updates.endDate !== undefined || updates.archive !== undefined;
       const saveResponse = actor
         .browse()
         .waitForResponse(
           (r: Response) => SurveyCampaignsTabTargets.editSavePathRegex.test(r.url()) && r.status() === 200
         );
-      const reloadResponse = actor
-        .browse()
-        .waitForResponse(
-          (r: Response) => SurveyCampaignsTabTargets.reloadCampaignsPathRegex.test(r.url()) && r.status() === 200
-        );
+      const reloadResponse = expectsReload
+        ? actor
+            .browse()
+            .waitForResponse(
+              (r: Response) => SurveyCampaignsTabTargets.reloadCampaignsPathRegex.test(r.url()) && r.status() === 200
+            )
+        : undefined;
 
       await actor.browse().click(EditCampaignDialogTargets.saveButton);
       await saveResponse;
-      await reloadResponse;
+      if (reloadResponse) {
+        await reloadResponse;
+      }
       await actor.browse().waitForState(EditCampaignDialogTargets.dialog, 'hidden');
     },
 

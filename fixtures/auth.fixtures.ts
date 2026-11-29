@@ -157,7 +157,7 @@ export function errorResponseHandler(response: Response) {
     throw new Error(`Request to ${url} returned an unexpected response at ${timestamp}.`);
   }
 
-  if (isBaseUrl && response.status() === 502) {
+  if (isBaseUrl && response.status() === 502 && !response.request().isNavigationRequest()) {
     throw new Error(`Request to ${url} encountered a bad gateway at ${timestamp}.`);
   }
 }

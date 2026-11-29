@@ -36,6 +36,9 @@ export class BrowseTheWeb implements Ability {
   }
 }
 
+const TRANSIENT_NAV_STATUS_CODES = new Set([502, 503, 504]);
+const NAV_RETRY_DELAYS_MS = [2_000, 5_000];
+
 export class BrowserActions {
   private readonly page: Page;
 
@@ -43,12 +46,38 @@ export class BrowserActions {
     this.page = page;
   }
 
+  private async navigateWithTransientRetry(action: () => Promise<Response | null>, label: string): Promise<void> {
+    const maxAttempts = NAV_RETRY_DELAYS_MS.length + 1;
+    let lastStatus: number | undefined;
+    let lastUrl = label;
+
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      const response = await action();
+      const status = response?.status();
+      if (response) {
+        lastUrl = response.url();
+      }
+
+      if (status === undefined || !TRANSIENT_NAV_STATUS_CODES.has(status)) {
+        return;
+      }
+
+      lastStatus = status;
+
+      if (attempt < maxAttempts) {
+        await new Promise(resolve => setTimeout(resolve, NAV_RETRY_DELAYS_MS[attempt - 1]));
+      }
+    }
+
+    throw new Error(`Navigation to ${lastUrl} failed after ${maxAttempts} attempts with HTTP ${lastStatus}.`);
+  }
+
   async goto(url: string): Promise<void> {
-    await this.page.goto(url);
+    await this.navigateWithTransientRetry(() => this.page.goto(url), url);
   }
 
   async reload(): Promise<void> {
-    await this.page.reload();
+    await this.navigateWithTransientRetry(() => this.page.reload(), this.page.url());
   }
 
   async waitForLoadState(state?: 'load' | 'domcontentloaded' | 'networkidle'): Promise<void> {
@@ -265,13 +294,48 @@ export class BrowserActions {
   }
 
   async dragWithMouse(source: Target, destination: Target, dropIndicator?: Target): Promise<void> {
-    await resolveTarget(this.page, source).hover();
-    await this.page.mouse.down();
-    await resolveTarget(this.page, destination).hover();
-    if (dropIndicator) {
-      await resolveTarget(this.page, dropIndicator).waitFor({ state: 'visible' });
+    const maxAttempts = dropIndicator ? 3 : 1;
+    const dropIndicatorTimeout = 5_000;
+
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      const sourceLocator = resolveTarget(this.page, source);
+      const destinationLocator = resolveTarget(this.page, destination);
+
+      await sourceLocator.hover();
+      const sourceBox = await sourceLocator.boundingBox();
+      const destBox = await destinationLocator.boundingBox();
+
+      let mouseIsDown = false;
+      try {
+        await this.page.mouse.down();
+        mouseIsDown = true;
+
+        if (sourceBox && destBox) {
+          await this.page.mouse.move(destBox.x + destBox.width / 2, destBox.y + destBox.height / 2, { steps: 5 });
+        } else {
+          await destinationLocator.hover();
+        }
+
+        if (dropIndicator) {
+          await resolveTarget(this.page, dropIndicator).waitFor({
+            state: 'visible',
+            timeout: attempt < maxAttempts ? dropIndicatorTimeout : undefined,
+          });
+        }
+
+        await this.page.mouse.up();
+        mouseIsDown = false;
+        return;
+      } catch (error) {
+        if (mouseIsDown) {
+          await this.page.mouse.up();
+        }
+
+        if (attempt >= maxAttempts) {
+          throw error;
+        }
+      }
     }
-    await this.page.mouse.up();
   }
 
   async interceptJsonResponseOnce<T = unknown>(

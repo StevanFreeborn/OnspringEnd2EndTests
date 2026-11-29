@@ -1,4 +1,4 @@
-import { App, FakeDataFactory, SlackMessage } from '@stevanfreeborn/onspring-models';
+import { App, FakeDataFactory, SlackMessage, User } from '@stevanfreeborn/onspring-models';
 import {
   ContentTasks,
   SlackMessageHistoryReportTargets,
@@ -6,16 +6,20 @@ import {
   SlackMessageTasks,
   SystemReportQuestions,
 } from '@stevanfreeborn/onspring-ui';
-import { Retry } from '@stevanfreeborn/screenplay-playwright';
-import { AppFixture, expect, test as base } from '../../fixtures';
+import { Retry, WebActor } from '@stevanfreeborn/screenplay-playwright';
+import { ActorFixture, AppFixture, expect, test as base, UserFixture } from '../../fixtures';
 import { AnnotationType } from '../annotations';
 
 type SlackMessageHistoryReportTestFixtures = {
   app: App;
+  user: User;
+  testSystemAdminActor: WebActor;
 };
 
 const test = base.extend<SlackMessageHistoryReportTestFixtures>({
   app: AppFixture.create().build(),
+  user: UserFixture.create().withStatus('Active').withSysAdmin(true).build(),
+  testSystemAdminActor: ActorFixture.forUser().build(),
 });
 
 test.describe('slack message history report', () => {
@@ -71,7 +75,7 @@ test.describe('slack message history report', () => {
         Retry.until(
           async actor => {
             await actor.attemptsTo(SlackMessageHistoryReportTasks.reload());
-            await actor.browse().check(SlackMessageHistoryReportTargets.rows).hasCount(1);
+            await actor.browse().check(SlackMessageHistoryReportTargets.rows).hasCount(1, { timeout: 5_000 });
           },
           { intervals: [2_000, 5_000, 10_000], timeout: 120_000 }
         )
@@ -147,7 +151,7 @@ test.describe('slack message history report', () => {
         Retry.until(
           async actor => {
             await actor.attemptsTo(SlackMessageHistoryReportTasks.reload());
-            await actor.browse().check(SlackMessageHistoryReportTargets.rows).hasCount(2);
+            await actor.browse().check(SlackMessageHistoryReportTargets.rows).hasCount(2, { timeout: 5_000 });
           },
           { intervals: [2_000, 5_000, 10_000], timeout: 120_000 }
         )
@@ -174,8 +178,8 @@ test.describe('slack message history report', () => {
 
   test('Export the Slack message history report', async ({
     app,
-    sysAdminActor,
-    sysAdminUser,
+    user: testSystemAdmin,
+    testSystemAdminActor,
     sysAdminEmail,
     downloadService,
     sheetParser,
@@ -197,7 +201,7 @@ test.describe('slack message history report', () => {
     });
 
     await test.step('Configure and enable a Slack message for the app', async () => {
-      await sysAdminActor.attemptsTo(
+      await testSystemAdminActor.attemptsTo(
         SlackMessageTasks.goto(),
         SlackMessageTasks.createFromAdminPage(app.name, slackMessage.name),
         SlackMessageTasks.update(slackMessage),
@@ -206,15 +210,15 @@ test.describe('slack message history report', () => {
     });
 
     await test.step('Send a Slack message by adding a record to the app', async () => {
-      await sysAdminActor.attemptsTo(ContentTasks.gotoAdd(app.id), ContentTasks.saveRecord());
+      await testSystemAdminActor.attemptsTo(ContentTasks.gotoAdd(app.id), ContentTasks.saveRecord());
     });
 
     await test.step('Navigate to the Slack message history report', async () => {
-      await sysAdminActor.attemptsTo(SlackMessageHistoryReportTasks.goto());
+      await testSystemAdminActor.attemptsTo(SlackMessageHistoryReportTasks.goto());
     });
 
     await test.step('Filter the Slack message history report to the sent message', async () => {
-      await sysAdminActor.attemptsTo(
+      await testSystemAdminActor.attemptsTo(
         SlackMessageHistoryReportTasks.filterReport({
           appOrSurvey: app.name,
           messageContains: messagePrefix,
@@ -223,11 +227,15 @@ test.describe('slack message history report', () => {
     });
 
     await test.step('Wait for the Slack message to appear in the report', async () => {
-      await sysAdminActor.attemptsTo(
+      await testSystemAdminActor.attemptsTo(
         Retry.until(
           async actor => {
             await actor.attemptsTo(SlackMessageHistoryReportTasks.reload());
-            await actor.browse().check(SlackMessageHistoryReportTargets.rows).hasCount(1);
+            await actor.browse().check(SlackMessageHistoryReportTargets.rows).hasCount(1, { timeout: 5_000 });
+            await actor
+              .browse()
+              .check(SlackMessageHistoryReportTargets.statusCells)
+              .hasText(/Sent|Failed/i, { timeout: 5_000 });
           },
           { intervals: [2_000, 5_000, 10_000], timeout: 120_000 }
         )
@@ -235,7 +243,7 @@ test.describe('slack message history report', () => {
     });
 
     await test.step('Export the Slack message history report', async () => {
-      await sysAdminActor.attemptsTo(SlackMessageHistoryReportTasks.exportReport());
+      await testSystemAdminActor.attemptsTo(SlackMessageHistoryReportTasks.exportReport());
     });
 
     let exportEmailContent: string;
@@ -243,7 +251,7 @@ test.describe('slack message history report', () => {
     await test.step('Verify the Slack message history report is exported', async () => {
       await expect(async () => {
         const searchCriteria = [
-          ['TO', sysAdminUser.email],
+          ['TO', testSystemAdmin.email],
           ['SUBJECT', 'Onspring Report Export Complete'],
           ['TEXT', 'Slack Message History'],
           ['UNSEEN'],
@@ -264,7 +272,9 @@ test.describe('slack message history report', () => {
     let reportPath: string;
 
     await test.step('Download the exported Slack message history report', async () => {
-      const report = await sysAdminActor.asks(SystemReportQuestions.downloadedExportFromEmailHtml(exportEmailContent));
+      const report = await testSystemAdminActor.asks(
+        SystemReportQuestions.downloadedExportFromEmailHtml(exportEmailContent)
+      );
       reportPath = await downloadService.saveDownload(report);
     });
 
@@ -334,7 +344,11 @@ test.describe('slack message history report', () => {
         Retry.until(
           async actor => {
             await actor.attemptsTo(SlackMessageHistoryReportTasks.reload());
-            await actor.browse().check(SlackMessageHistoryReportTargets.rows).hasCount(1);
+            await actor.browse().check(SlackMessageHistoryReportTargets.rows).hasCount(1, { timeout: 5_000 });
+            await actor
+              .browse()
+              .check(SlackMessageHistoryReportTargets.statusCells)
+              .hasText(/Sent|Failed/i, { timeout: 5_000 });
           },
           { intervals: [2_000, 5_000, 10_000], timeout: 120_000 }
         )

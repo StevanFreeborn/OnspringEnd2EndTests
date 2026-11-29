@@ -19,7 +19,9 @@ import { KeyMetricTargets } from './keyMetrics.targets.js';
 
 async function selectModalOption(actor: WebActor, selectorTarget: Target, optionName: string): Promise<void> {
   await actor.browse().click(selectorTarget);
-  await actor.browse().click(KeyMetricTargets.modal.pageOptionByName(optionName));
+  const optionTarget = KeyMetricTargets.modal.pageOptionByName(optionName);
+  await actor.browse().waitForState(optionTarget, 'visible');
+  await actor.browse().click(optionTarget);
 }
 
 async function selectRecord(actor: WebActor, recordName: string): Promise<void> {
