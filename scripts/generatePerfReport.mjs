@@ -7,7 +7,6 @@ import path from 'node:path';
  * --input <dir>           Directory containing *.ndjson shard metric files (default: all-perf-metrics)
  * --output-dir <dir>      Directory where perf-report.html and perf-summary.json are written (default: playwright-report)
  * --bucket-minutes <n>    Time-series bucket width in minutes (default: 1 if span <= 15m else 2)
- * --summary-file <path>   Markdown summary path (default: process.env.GITHUB_STEP_SUMMARY)
  * --env-name <name>       Environment label (default: process.env.TEST_ENV ?? 'UNKNOWN')
  * --max-parallel <val>    Concurrency label (default: process.env.MAX_PARALLEL ?? 'default')
  */
@@ -16,7 +15,6 @@ function parseArgs(argv) {
     input: 'all-perf-metrics',
     outputDir: 'playwright-report',
     bucketMinutes: null,
-    summaryFile: process.env.GITHUB_STEP_SUMMARY ?? '',
     envName: process.env.TEST_ENV ?? 'UNKNOWN',
     maxParallel: process.env.MAX_PARALLEL || 'default',
   };
@@ -35,9 +33,6 @@ function parseArgs(argv) {
       if (Number.isFinite(parsed) && parsed > 0) {
         args.bucketMinutes = parsed;
       }
-      i++;
-    } else if (flag === '--summary-file' && next) {
-      args.summaryFile = next;
       i++;
     } else if (flag === '--env-name' && next) {
       args.envName = next;
@@ -114,12 +109,6 @@ function escapeHtml(text) {
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;')
     .replaceAll("'", '&#39;');
-}
-
-function escapeMarkdownCell(text) {
-  return String(text ?? '')
-    .replaceAll('|', '\\|')
-    .replaceAll('\n', ' ');
 }
 
 function buildLatencySvg(buckets) {
@@ -313,11 +302,18 @@ function renderHtmlReport({ metadata, summary, buckets, endpoints, slowestReques
     h1, h2 { margin: 0 0 12px; color: #f0f6fc; }
     .meta { color: #8b949e; margin-bottom: 20px; font-size: 14px; }
     .meta strong { color: #e6edf3; }
-    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 24px; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 12px; margin-bottom: 20px; }
     .card { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 14px; }
     .card-label { font-size: 12px; color: #8b949e; text-transform: uppercase; letter-spacing: 0.04em; }
     .card-val { font-size: 22px; font-weight: 700; margin-top: 4px; color: #f0f6fc; }
+    .card-hint { font-size: 11px; color: #8b949e; margin-top: 6px; line-height: 1.4; }
+    .guide { background: #161b22; border: 1px solid #30363d; border-left: 3px solid #58a6ff; border-radius: 8px; padding: 14px 16px; margin-bottom: 20px; font-size: 13px; color: #c9d1d9; line-height: 1.55; }
+    .guide summary { font-weight: 600; color: #f0f6fc; cursor: pointer; font-size: 14px; }
+    .guide ul { margin: 10px 0 0; padding-left: 20px; }
+    .guide li { margin-bottom: 6px; }
+    .guide code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; background: #21262d; padding: 1px 5px; border-radius: 4px; color: #e6edf3; }
     .panel { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 16px; margin-bottom: 20px; }
+    .section-note { font-size: 13px; color: #8b949e; margin: -4px 0 12px; line-height: 1.5; }
     .legend { display: flex; gap: 16px; font-size: 13px; margin-bottom: 8px; flex-wrap: wrap; color: #c9d1d9; }
     .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
     .chart-svg { width: 100%; height: auto; display: block; }
@@ -340,16 +336,51 @@ function renderHtmlReport({ metadata, summary, buckets, endpoints, slowestReques
   </div>
 
   <div class="cards">
-    <div class="card"><div class="card-label">Tracked Requests</div><div class="card-val">${summary.totalRequests}</div></div>
-    <div class="card"><div class="card-label">Server / Net Errors</div><div class="card-val ${summary.errorRequests > 0 ? 'err-cell' : ''}">${summary.errorRequests} (${summary.errorRatePct}%)</div></div>
-    <div class="card"><div class="card-label">TTFB p50 / p95</div><div class="card-val">${formatMs(summary.ttfb.p50)} / ${formatMs(summary.ttfb.p95)}</div></div>
-    <div class="card"><div class="card-label">TTFB Max</div><div class="card-val">${formatMs(summary.ttfb.max)}</div></div>
-    <div class="card"><div class="card-label">Peak Active Shards</div><div class="card-val">${summary.peakActiveShards}</div></div>
-    <div class="card"><div class="card-label">Peak Throughput</div><div class="card-val">${summary.peakReqPerMin} req/min</div></div>
+    <div class="card">
+      <div class="card-label">Tracked Requests</div>
+      <div class="card-val">${summary.totalRequests}</div>
+      <div class="card-hint">Document, XHR &amp; fetch calls to target instance (excludes static assets)</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Server / Net Errors</div>
+      <div class="card-val ${summary.errorRequests > 0 ? 'err-cell' : ''}">${summary.errorRequests} (${summary.errorRatePct}%)</div>
+      <div class="card-hint">HTTP 5xx, Cloudflare 520/522/524, and aborted/timed-out requests</div>
+    </div>
+    <div class="card">
+      <div class="card-label">TTFB p50 / p95</div>
+      <div class="card-val">${formatMs(summary.ttfb.p50)} / ${formatMs(summary.ttfb.p95)}</div>
+      <div class="card-hint">Typical (median) vs. tail (95th percentile) server response time</div>
+    </div>
+    <div class="card">
+      <div class="card-label">TTFB Max</div>
+      <div class="card-val">${formatMs(summary.ttfb.max)}</div>
+      <div class="card-hint">Single slowest server response; &ge;100s typically triggers Cloudflare 524</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Peak Active Shards</div>
+      <div class="card-val">${summary.peakActiveShards}</div>
+      <div class="card-hint">Max distinct project:shard workers active in any time bucket</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Peak Throughput</div>
+      <div class="card-val">${summary.peakReqPerMin} req/min</div>
+      <div class="card-hint">Highest request rate served per minute across all shards</div>
+    </div>
   </div>
+
+  <details class="guide" open>
+    <summary>How to Read This Report</summary>
+    <ul>
+      <li><strong>TTFB vs Total</strong>: <code>TTFB</code> (<code>responseStart - requestStart</code>) isolates web server + database processing time before payload download; <code>Total</code> includes response transfer time.</li>
+      <li><strong>Percentiles (<code>p50</code> / <code>p90</code> / <code>p95</code>)</strong>: <code>p50</code> is the typical (median) request, while <code>p95</code> shows the slowest 5% tail. When <code>p50</code> stays flat while <code>p95</code> spikes, the server is queueing or contending on specific heavy operations rather than suffering baseline network lag.</li>
+      <li><strong>Concurrency Correlation</strong>: Compare <em>Server TTFB Over Time</em> against <em>Active Shards</em> and <em>Requests / min</em> directly below it. If <code>p95</code> drops sharply once active shards fall late in the run, concurrency saturation was the bottleneck; if throughput drops while active shards remain high, the server experienced a stall or lock wait.</li>
+      <li><strong>Errors &amp; Status Codes</strong>: Status <code>0</code> indicates a browser-aborted or timed-out request; <code>520</code>/<code>522</code>/<code>524</code> indicate Cloudflare origin/100s timeout errors; <code>5xx</code> indicates application server errors.</li>
+    </ul>
+  </details>
 
   <div class="panel">
     <h2>Server TTFB Over Time</h2>
+    <p class="section-note">Tracks median (<code>p50</code>) and tail (<code>p90</code>, <code>p95</code>) server response latency across equal elapsed-time buckets. Sustained divergence between <code>p50</code> and <code>p95</code> reveals server-side queueing on heavy requests.</p>
     <div class="legend">
       <span><span class="dot" style="background:#58a6ff"></span>p50 TTFB</span>
       <span><span class="dot" style="background:#f0883e"></span>p90 TTFB</span>
@@ -360,6 +391,7 @@ function renderHtmlReport({ metadata, summary, buckets, endpoints, slowestReques
 
   <div class="panel">
     <h2>Throughput, Active Shards & Errors Over Time</h2>
+    <p class="section-note">Shows how request rate (bars) and active shard concurrency (teal line) relate to latency spikes and errors (red markers). A sudden throughput dip while shards remain flat usually indicates requests piling up on the server.</p>
     <div class="legend">
       <span><span class="dot" style="background:#1f6feb"></span>Requests / min</span>
       <span><span class="dot" style="background:#2dd4bf"></span>Active shards</span>
@@ -370,6 +402,7 @@ function renderHtmlReport({ metadata, summary, buckets, endpoints, slowestReques
 
   <div class="panel">
     <h2>Time-Series Buckets</h2>
+    <p class="section-note">Exact per-bucket counts, concurrency, error totals (HTTP <code>5xx</code> or status <code>0</code>), and percentiles across the run. Compare <code>Total p95</code> against <code>TTFB p95</code> to verify delays came from server processing rather than slow downloads.</p>
     <table>
       <thead>
         <tr>
@@ -383,6 +416,7 @@ function renderHtmlReport({ metadata, summary, buckets, endpoints, slowestReques
 
   <div class="panel">
     <h2>Slowest & Degrading Endpoints (Top 30 by TTFB p95)</h2>
+    <p class="section-note">Routes normalized by replacing numeric IDs (<code>:id</code>) and GUIDs (<code>:guid</code>). <code>Early p50</code> covers the first third of the run and <code>Late p50</code> covers the final third. Positive <code>Drift</code> (<code>+X%</code>) indicates progressive slowdown; negative <code>Drift</code> (<code>-X%</code>) indicates recovery as late-run concurrency drops (requires &ge;3 samples in both thirds).</p>
     <table>
       <thead>
         <tr>
@@ -396,6 +430,7 @@ function renderHtmlReport({ metadata, summary, buckets, endpoints, slowestReques
 
   <div class="panel">
     <h2>Slowest Individual Requests (Top 25)</h2>
+    <p class="section-note">The worst single requests by TTFB (falling back to Total duration for aborted requests without headers). Use <code>Time (UTC)</code>, <code>Shard</code>, and <code>Test</code> to match server stalls directly to failing Playwright traces.</p>
     <table>
       <thead>
         <tr>
@@ -408,37 +443,6 @@ function renderHtmlReport({ metadata, summary, buckets, endpoints, slowestReques
 </body>
 </html>
 `;
-}
-
-function buildMarkdownSummary({ metadata, summary, buckets, endpoints }) {
-  const lines = [
-    `## Web Server Performance Summary (${metadata.envName}, max-parallel=${metadata.maxParallel})`,
-    '',
-    `- **Window**: \`${summary.runStartIso}\` → \`${summary.runEndIso}\` (${summary.durationMinutes} min)`,
-    `- **Requests**: ${summary.totalRequests} tracked | **5xx / failed**: ${summary.errorRequests} (${summary.errorRatePct}%)`,
-    `- **TTFB**: avg ${formatMs(summary.ttfb.avg)} | p50 ${formatMs(summary.ttfb.p50)} | p90 ${formatMs(summary.ttfb.p90)} | p95 ${formatMs(summary.ttfb.p95)} | max ${formatMs(summary.ttfb.max)}`,
-    `- **Peak Load**: ${summary.peakActiveShards} active shards | ${summary.peakReqPerMin} req/min`,
-    '',
-    '### Server Latency Over Time',
-    '| Elapsed | Reqs | Req/min | Active Shards | Errors | TTFB p50 | TTFB p95 | TTFB Max |',
-    '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |',
-    ...buckets.map(
-      b =>
-        `| ${b.elapsedMin}m | ${b.count} | ${b.reqPerMin} | ${b.activeShards} | ${b.errors} | ${formatMs(b.ttfbP50)} | ${formatMs(b.ttfbP95)} | ${formatMs(b.ttfbMax)} |`
-    ),
-    '',
-    '### Slowest Endpoints (Top 15 by TTFB p95)',
-    '| Endpoint | Reqs | Errors | TTFB p50 | TTFB p95 | TTFB Max | Early p50 | Late p50 | Drift |',
-    '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |',
-    ...endpoints
-      .slice(0, 15)
-      .map(
-        e =>
-          `| \`${escapeMarkdownCell(e.endpoint)}\` | ${e.count} | ${e.errors} | ${formatMs(e.ttfbP50)} | ${formatMs(e.ttfbP95)} | ${formatMs(e.ttfbMax)} | ${formatMs(e.earlyTtfbP50)} | ${formatMs(e.lateTtfbP50)} | ${formatDrift(e.driftPct)} |`
-      ),
-    '',
-  ];
-  return lines.join('\n');
 }
 
 function main() {
@@ -599,11 +603,6 @@ function main() {
     path.join(args.outputDir, 'perf-report.html'),
     renderHtmlReport({ metadata, summary, buckets, endpoints, slowestRequests })
   );
-
-  if (args.summaryFile) {
-    fs.mkdirSync(path.dirname(args.summaryFile), { recursive: true });
-    fs.appendFileSync(args.summaryFile, `${buildMarkdownSummary({ metadata, summary, buckets, endpoints })}\n`);
-  }
 
   console.log(
     `Generated performance report (${records.length} requests across ${files.length} files; TTFB p50=${summary.ttfb.p50}ms, p95=${summary.ttfb.p95}ms) -> ${args.outputDir}`
