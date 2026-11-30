@@ -37,7 +37,7 @@ const VALID_RUNNERS: readonly RunnerName[] = ['agy', 'opencode', 'pi', 'copilot'
 const AUTO_DETECT_ORDER: readonly RunnerName[] = ['agy', 'opencode', 'pi', 'copilot', 'claude', 'codex'];
 
 const INLINE_PROMPT_MESSAGE =
-  'Follow all instructions in the attached prompt above. The full prompt is already attached inline—do not attempt to read the prompt file from disk, and do not commit changes.';
+  'Follow all instructions in the attached prompt above. The full prompt is already attached inline - do not attempt to read the prompt file from disk, and do not commit changes.';
 
 function bootstrapMessage(promptFile: string): string {
   return `Read and execute all instructions in "${promptFile}". Follow AGENTS.md, CONTRIBUTING.md, and .agents/skills/author-onspring-test/SKILL.md. Do not commit changes.`;

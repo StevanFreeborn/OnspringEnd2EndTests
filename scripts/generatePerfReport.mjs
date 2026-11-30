@@ -298,7 +298,7 @@ function renderHtmlReport({
         <td>${formatMs(r.ttfbMs)}</td>
         <td>${formatMs(r.totalMs)}</td>
         <td>${escapeHtml(r.project)} (${escapeHtml(r.shard)})</td>
-        <td>${escapeHtml(r.testTitle)}${r.failureText ? ` — <span class="err-cell">${escapeHtml(r.failureText)}</span>` : ''}</td>
+        <td>${escapeHtml(r.testTitle)}${r.failureText ? ` - <span class="err-cell">${escapeHtml(r.failureText)}</span>` : ''}</td>
       </tr>`
     )
     .join('');
@@ -329,7 +329,7 @@ function renderHtmlReport({
         <td class="mono">${escapeHtml(r.method)} ${escapeHtml(r.route)}</td>
         <td>${formatMs(r.ttfbMs)}</td>
         <td>${escapeHtml(r.project)} (${escapeHtml(r.shard)})</td>
-        <td>${escapeHtml(r.testTitle)}${r.status > 0 && r.failureText ? ` — <span class="err-cell">${escapeHtml(r.failureText)}</span>` : ''}</td>
+        <td>${escapeHtml(r.testTitle)}${r.status > 0 && r.failureText ? ` - <span class="err-cell">${escapeHtml(r.failureText)}</span>` : ''}</td>
       </tr>`
         )
         .join('')
@@ -347,7 +347,7 @@ function renderHtmlReport({
 <head>
   <meta charset="utf-8" />
   <meta name="color-scheme" content="dark" />
-  <title>Web Server Performance Report — ${escapeHtml(metadata.envName)}</title>
+  <title>Web Server Performance Report - ${escapeHtml(metadata.envName)}</title>
   <style>
     body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; margin: 24px; color: #e6edf3; background: #0d1117; }
     h1, h2 { margin: 0 0 12px; color: #f0f6fc; }

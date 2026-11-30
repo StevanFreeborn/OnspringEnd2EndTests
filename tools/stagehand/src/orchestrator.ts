@@ -305,7 +305,7 @@ export function gatherPreFlightContext(repoRoot: string, brief: string, domain?:
       const ranked = rankSections(indexed, cleanQuery || brief, 3);
       if (ranked.length > 0) {
         const helpBlocks = ranked.map(
-          (r, i) => `### ${i + 1}. \`${r.section.file}\` — ${r.section.breadcrumb}\n${r.section.content.slice(0, 800)}`
+          (r, i) => `### ${i + 1}. \`${r.section.file}\` - ${r.section.breadcrumb}\n${r.section.content.slice(0, 800)}`
         );
         sections.push(`## Pre-Flight Help Center Excerpts\n\n${helpBlocks.join('\n\n')}`);
       }
@@ -369,7 +369,7 @@ export function buildAttemptPrompt({
   if (attempt > 1 && previousFailure) {
     parts.push(
       '',
-      '## Previous Verification Failed — Fix Root Causes',
+      '## Previous Verification Failed - Fix Root Causes',
       `- Failing stages: ${previousFailure.failingStages.length > 0 ? previousFailure.failingStages.join(', ') : '(unknown)'}`,
       `- Changed files so far: ${previousFailure.changedFiles.length > 0 ? previousFailure.changedFiles.join(', ') : '(none)'}`,
       '- Do NOT weaken assertions, disable ESLint rules, or insert arbitrary `waitForTimeout` calls.',
@@ -1027,9 +1027,9 @@ export async function executeOrchestrator(
           );
 
       if (verifyOutcome.passed) {
-        logProgress(`  ${s.green('✔')} Verify passed ${s.dim(`— ${verifyOutcome.summary}`)}`);
+        logProgress(`  ${s.green('✔')} Verify passed ${s.dim(`- ${verifyOutcome.summary}`)}`);
       } else {
-        logProgress(`  ${s.red('✖')} Verify failed ${s.dim(`— ${verifyOutcome.summary}`)}`);
+        logProgress(`  ${s.red('✖')} Verify failed ${s.dim(`- ${verifyOutcome.summary}`)}`);
       }
 
       fs.writeFileSync(verifyReportFile, JSON.stringify(verifyOutcome.rawReport, null, 2), 'utf8');

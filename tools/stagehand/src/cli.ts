@@ -7,7 +7,7 @@ import { runRunnersCommand } from './runners.js';
 import { findRepoRoot, writeErr, writeOut } from './utils.js';
 import { runVerify } from './verify.js';
 
-const HELP_TEXT = `stagehand — Harness-agnostic Screenplay E2E test-authoring CLI & orchestrator
+const HELP_TEXT = `stagehand - Harness-agnostic Screenplay E2E test-authoring CLI & orchestrator
 
 Usage:
   npm run stagehand -- <command> [options]

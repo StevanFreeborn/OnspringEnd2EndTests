@@ -299,7 +299,7 @@ export async function runHelpSearch(repoRoot: string, argv: readonly string[]): 
   }
 
   results.forEach((r, idx) => {
-    writeOut(`## ${idx + 1}. \`${r.file}\` — ${r.breadcrumb} (score: ${r.score.toFixed(2)})`);
+    writeOut(`## ${idx + 1}. \`${r.file}\` - ${r.breadcrumb} (score: ${r.score.toFixed(2)})`);
     writeOut(r.excerpt);
     writeOut();
   });

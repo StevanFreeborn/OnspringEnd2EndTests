@@ -10,8 +10,8 @@ End-to-end tests exercise a live server under concurrent load. When tests time o
 
 Telemetry flows through two stages:
 
-1. **Collection** — Authenticated browser contexts record timing and outcome for requests sent to the target Onspring instance, excluding static assets and third-party traffic. Dynamic identifiers in request paths are normalized so calls to the same endpoint group together. Collection runs automatically in CI and can be enabled locally with `COLLECT_PERF_METRICS=true`. See `fixtures/auth.fixtures.ts` for the collector implementation.
-2. **Aggregation** — After all shards finish, the report generator merges every shard's raw telemetry into an HTML report and a companion JSON summary. See `scripts/generatePerfReport.mjs` and `.github/workflows/playwright.yml` for the aggregation script and workflow wiring.
+1. **Collection** - Authenticated browser contexts record timing and outcome for requests sent to the target Onspring instance, excluding static assets and third-party traffic. Dynamic identifiers in request paths are normalized so calls to the same endpoint group together. Collection runs automatically in CI and can be enabled locally with `COLLECT_PERF_METRICS=true`. See `fixtures/auth.fixtures.ts` for the collector implementation.
+2. **Aggregation** - After all shards finish, the report generator merges every shard's raw telemetry into an HTML report and a companion JSON summary. See `scripts/generatePerfReport.mjs` and `.github/workflows/playwright.yml` for the aggregation script and workflow wiring.
 
 ## Methodology
 
