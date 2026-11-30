@@ -27,7 +27,7 @@ async function setLayoutObjectSecurityPermissions(actor: WebActor, permissions: 
 
   if (permissions.length > 0) {
     await actor.browse().click(modal.securityViewSelect);
-    await actor.browse().click(modal.securityOption('Role-Based'));
+    await actor.browse().click(modal.securityOption('Private by Role'));
 
     const readRoles = permissions.filter(permission => permission.read).map(permission => permission.roleName);
     if (readRoles.length > 0) {

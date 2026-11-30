@@ -112,7 +112,7 @@ async function setFieldSecurityPermissions(
 
   if (permissions.length > 0) {
     await actor.browse().click(modal.securityViewSelect(frameNumber));
-    await actor.browse().click(modal.securityOption('Role-Based', frameNumber));
+    await actor.browse().click(modal.securityOption('Private by Role', frameNumber));
 
     for (const permission of permissions) {
       const editCheckbox = modal.permissionsGrid.roleEditCheckbox(permission.roleName, frameNumber);

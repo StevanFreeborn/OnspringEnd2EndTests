@@ -16,7 +16,7 @@ export const LayoutObjectTargets = {
     securityViewSelect: (page: Page) =>
       layoutObjectDialog(page).getByRole('listbox', { name: 'Administration Permissions' }),
     securityOption:
-      (optionName: 'Public' | 'Role-Based'): Target =>
+      (optionName: 'Public' | 'Private by Role'): Target =>
       (page: Page) =>
         page.getByRole('option', { name: optionName }),
     roleSelector: (page: Page) => layoutObjectDialog(page).locator('.onx-selector').first(),

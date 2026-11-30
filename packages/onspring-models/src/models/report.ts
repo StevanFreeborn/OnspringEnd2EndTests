@@ -1,7 +1,7 @@
 import { Chart, ChartDisplayOption, DisplayOptionLabel } from './chart.js';
 
 export type ReportSchedulingStatus = 'Enabled' | 'Disabled';
-export type ReportSecurity = 'Private' | 'Rule-Based' | 'Public';
+export type ReportSecurity = 'Private to me' | 'Private by Role' | 'Public';
 type ReportDisplayType =
   | 'Display Report Data Only'
   | 'Display as a Chart'
@@ -204,7 +204,7 @@ export abstract class SavedReport extends Report {
     displayType,
     displayFields,
     relatedData,
-    security = 'Private',
+    security = 'Private to me',
     scheduling = 'Disabled',
     schedule,
   }: SavedReportObject) {
@@ -226,18 +226,18 @@ export abstract class SavedReport extends Report {
       }
 
       if (
-        this.security === 'Private' &&
+        this.security === 'Private to me' &&
         (this.schedule.specificGroups.length > 0 || this.schedule.specificUsers.length > 0)
       ) {
-        throw new Error('Specific groups and users cannot be provided when the report is private');
+        throw new Error('Specific groups and users cannot be provided when the report is private to me');
       }
 
       if (
-        this.security !== 'Private' &&
+        this.security !== 'Private to me' &&
         this.schedule.specificGroups.length === 0 &&
         this.schedule.specificUsers.length === 0
       ) {
-        throw new Error('Specific groups or users must be provided when the report is not private');
+        throw new Error('Specific groups or users must be provided when the report is not private to me');
       }
     }
   }

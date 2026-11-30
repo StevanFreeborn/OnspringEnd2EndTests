@@ -122,7 +122,7 @@ async function fillGeneralTab(actor: WebActor, report: SavedReport): Promise<voi
 
     await actor.browse().setChecked(gen.includeAllLevelsCheckbox, schedule.includeAllLevels);
 
-    if (report.security !== 'Private') {
+    if (report.security !== 'Private to me') {
       await actor.attemptsTo(
         DualPaneSelector.selectOptions(gen.specificGroupsSelector, schedule.specificGroups, frame),
         DualPaneSelector.selectOptions(gen.specificUsersSelector, schedule.specificUsers, frame)
