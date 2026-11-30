@@ -49,6 +49,7 @@ on:
 jobs:
   check_for_test_file_changes:
     name: Check for test file changes
+    if: ${{ !contains(github.event.pull_request.labels.*.name, 'skip-accept-tests') }}
     runs-on: ubuntu-latest
     outputs:
       changed_test_files: ${{ steps.get_changed_test_files.outputs.changed_test_files }}
@@ -102,12 +103,17 @@ jobs:
 
           test_count=$((test_count * 3)) # repeat-each 3
           min_shards=10
+          max_shards=40
           max_tests_per_shard=20
 
           num_of_shards=$((test_count / max_tests_per_shard))
 
           if [ "$num_of_shards" -le "$min_shards" ]; then
             num_of_shards=$min_shards
+          fi
+
+          if [ "$num_of_shards" -gt "$max_shards" ]; then
+            num_of_shards=$max_shards
           fi
 
           shards_array=()
@@ -132,6 +138,7 @@ jobs:
       image: mcr.microsoft.com/playwright:v1.61.0-jammy
     strategy:
       fail-fast: false
+      max-parallel: 15
       matrix:
         project: [chrome, edge, api]
         shard: ${{ fromJson(needs.generate_shards.outputs.shards) }}
