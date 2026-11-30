@@ -155,7 +155,7 @@ export const FieldTargets = {
       (page: Page) =>
         modalFrame(page, frameNumber).getByRole('listbox', { name: 'View' }),
     securityOption:
-      (optionName: 'Public' | 'Private by Role', frameNumber: number = 0): Target =>
+      (optionName: 'Public' | 'Role-Based', frameNumber: number = 0): Target =>
       (page: Page) =>
         modalFrame(page, frameNumber).getByRole('option', { name: optionName }),
     permissionsGrid: {
