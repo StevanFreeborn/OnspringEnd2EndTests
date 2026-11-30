@@ -87,8 +87,12 @@ function summarizeNumbers(values) {
   };
 }
 
+function isAbortedRecord(record) {
+  return record.status === 0 && record.failureText === 'net::ERR_ABORTED';
+}
+
 function isErrorRecord(record) {
-  return record.status === 0 || record.status >= 500;
+  return !isAbortedRecord(record) && (record.status === 0 || record.status >= 500);
 }
 
 function formatMs(val) {
@@ -395,7 +399,7 @@ function renderHtmlReport({
     <div class="card">
       <div class="card-label">Server / Net Errors</div>
       <div class="card-val ${summary.errorRequests > 0 ? 'err-cell' : ''}">${summary.errorRequests} (${summary.errorRatePct}%)</div>
-      <div class="card-hint">HTTP 5xx, Cloudflare 520/522/524, and aborted/timed-out requests</div>
+      <div class="card-hint">HTTP 5xx, Cloudflare 520/522/524, and transport failures (excludes ${summary.abortedRequests} client-aborted <code>net::ERR_ABORTED</code>)</div>
     </div>
     <div class="card">
       <div class="card-label">TTFB p50 / p95</div>
@@ -667,6 +671,7 @@ function main() {
       failureText: r.failureText ?? '',
     }));
 
+  const abortedRequests = records.filter(isAbortedRecord).length;
   const errorRecords = records.filter(isErrorRecord);
   const errorRequests = errorRecords.length;
 
@@ -741,6 +746,7 @@ function main() {
     totalRequests: records.length,
     errorRequests,
     errorRatePct: Math.round((errorRequests / records.length) * 1000) / 10,
+    abortedRequests,
     runStartIso: new Date(minTs).toISOString(),
     runEndIso: new Date(maxTs).toISOString(),
     durationMinutes: Math.round(spanMinutes * 10) / 10,
