@@ -37,7 +37,7 @@ export class BrowseTheWeb implements Ability {
 }
 
 const TRANSIENT_NAV_STATUS_CODES = new Set([502, 503, 504]);
-const NAV_RETRY_DELAYS_MS = [2_000, 5_000];
+const NAV_RETRY_DELAYS_MS = [2_000, 5_000, 10_000, 15_000];
 
 export class BrowserActions {
   private readonly page: Page;

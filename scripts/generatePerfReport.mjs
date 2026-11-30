@@ -239,7 +239,15 @@ function buildThroughputSvg(buckets) {
   `;
 }
 
-function renderHtmlReport({ metadata, summary, buckets, endpoints, slowestRequests }) {
+function renderHtmlReport({
+  metadata,
+  summary,
+  buckets,
+  endpoints,
+  slowestRequests,
+  errorBreakdown,
+  errorOccurrences,
+}) {
   const bucketRows = buckets
     .map(
       b => `
@@ -291,6 +299,45 @@ function renderHtmlReport({ metadata, summary, buckets, endpoints, slowestReques
     )
     .join('');
 
+  const errorBreakdownRows = errorBreakdown.length
+    ? errorBreakdown
+        .map(
+          e => `
+      <tr>
+        <td class="mono ${e.category === '5xx' ? 'err-cell' : e.category === 'network' ? 'warn-cell' : ''}">${escapeHtml(e.errorType)}</td>
+        <td>${escapeHtml(e.category)}</td>
+        <td>${e.count}</td>
+        <td>${e.pctOfErrors}%</td>
+        <td>${e.firstElapsedMin}m</td>
+        <td>${e.lastElapsedMin}m</td>
+      </tr>`
+        )
+        .join('')
+    : `<tr><td colspan="6" class="empty-cell">No error requests recorded in this run.</td></tr>`;
+
+  const errorOccurrenceRows = errorOccurrences.length
+    ? errorOccurrences
+        .map(
+          r => `
+      <tr data-err-cat="${escapeHtml(r.category)}">
+        <td>${escapeHtml(r.tsIso.slice(11, 23))}Z (${r.elapsedMin}m)</td>
+        <td class="mono ${r.category === '5xx' ? 'err-cell' : r.category === 'network' ? 'warn-cell' : ''}">${r.status > 0 ? `HTTP ${r.status}` : escapeHtml(r.failureText || 'Network Error')}</td>
+        <td class="mono">${escapeHtml(r.method)} ${escapeHtml(r.route)}</td>
+        <td>${formatMs(r.ttfbMs)}</td>
+        <td>${escapeHtml(r.project)} (${escapeHtml(r.shard)})</td>
+        <td>${escapeHtml(r.testTitle)}${r.status > 0 && r.failureText ? ` — <span class="err-cell">${escapeHtml(r.failureText)}</span>` : ''}</td>
+      </tr>`
+        )
+        .join('')
+    : `<tr><td colspan="6" class="empty-cell">No error occurrences recorded in this run.</td></tr>`;
+
+  const errCounts = {
+    all: errorOccurrences.length,
+    '5xx': errorOccurrences.filter(e => e.category === '5xx').length,
+    '4xx': errorOccurrences.filter(e => e.category === '4xx').length,
+    network: errorOccurrences.filter(e => e.category === 'network').length,
+  };
+
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -307,6 +354,10 @@ function renderHtmlReport({ metadata, summary, buckets, endpoints, slowestReques
     .card-label { font-size: 12px; color: #8b949e; text-transform: uppercase; letter-spacing: 0.04em; }
     .card-val { font-size: 22px; font-weight: 700; margin-top: 4px; color: #f0f6fc; }
     .card-hint { font-size: 11px; color: #8b949e; margin-top: 6px; line-height: 1.4; }
+    .filter-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .filter-btn { background: #21262d; color: #c9d1d9; border: 1px solid #30363d; border-radius: 6px; padding: 5px 10px; font-size: 12px; cursor: pointer; }
+    .filter-btn.active { background: #1f6feb; color: #ffffff; border-color: #388bfd; }
+    .empty-cell { color: #8b949e; text-align: center; padding: 14px; }
     .guide { background: #161b22; border: 1px solid #30363d; border-left: 3px solid #58a6ff; border-radius: 8px; padding: 14px 16px; margin-bottom: 20px; font-size: 13px; color: #c9d1d9; line-height: 1.55; }
     .guide summary { font-weight: 600; color: #f0f6fc; cursor: pointer; font-size: 14px; }
     .guide ul { margin: 10px 0 0; padding-left: 20px; }
@@ -440,6 +491,54 @@ function renderHtmlReport({ metadata, summary, buckets, endpoints, slowestReques
       <tbody>${slowRows}</tbody>
     </table>
   </div>
+
+  <div class="panel">
+    <h2>Error Breakdown by Status / Failure Type</h2>
+    <p class="section-note">Groups all non-2xx/3xx and failed requests by HTTP status or network error text so you can separate benign browser cancellations (<code>net::ERR_ABORTED</code>) from real server failures (<code>HTTP 500</code>, <code>HTTP 502</code>, <code>HTTP 524</code>).</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Error Type</th><th>Category</th><th>Count</th><th>% of Errors</th><th>First Seen</th><th>Last Seen</th>
+        </tr>
+      </thead>
+      <tbody>${errorBreakdownRows}</tbody>
+    </table>
+  </div>
+
+  <div class="panel">
+    <h2>Error Occurrences${summary.errorRequests > errorOccurrences.length ? ` (Showing ${errorOccurrences.length} of ${summary.errorRequests}, 5xx prioritized)` : ` (${errorOccurrences.length})`}</h2>
+    <p class="section-note">Individual error events with timestamp, elapsed minute, route, shard, and test title. Use the filter buttons below to isolate <code>5xx</code> server/gateway errors from <code>4xx</code> or aborted network requests.</p>
+    <div class="filter-bar" role="group" aria-label="Filter error occurrences">
+      <button type="button" class="filter-btn active" data-filter="all">All (${errCounts.all})</button>
+      <button type="button" class="filter-btn" data-filter="5xx">5xx (${errCounts['5xx']})</button>
+      <button type="button" class="filter-btn" data-filter="4xx">4xx (${errCounts['4xx']})</button>
+      <button type="button" class="filter-btn" data-filter="network">Network / Failed (${errCounts.network})</button>
+    </div>
+    <table id="error-occurrences-table">
+      <thead>
+        <tr>
+          <th>Time (UTC / Elapsed)</th><th>Error</th><th>Endpoint</th><th>TTFB</th><th>Shard</th><th>Test</th>
+        </tr>
+      </thead>
+      <tbody>${errorOccurrenceRows}</tbody>
+    </table>
+  </div>
+
+  <script>
+    (function () {
+      var buttons = document.querySelectorAll('.filter-btn');
+      var rows = document.querySelectorAll('#error-occurrences-table tbody tr[data-err-cat]');
+      buttons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var cat = btn.getAttribute('data-filter');
+          buttons.forEach(function (b) { b.classList.toggle('active', b === btn); });
+          rows.forEach(function (row) {
+            row.style.display = cat === 'all' || row.getAttribute('data-err-cat') === cat ? '' : 'none';
+          });
+        });
+      });
+    })();
+  </script>
 </body>
 </html>
 `;
@@ -568,7 +667,76 @@ function main() {
       failureText: r.failureText ?? '',
     }));
 
-  const errorRequests = records.filter(isErrorRecord).length;
+  const errorRecords = records.filter(isErrorRecord);
+  const errorRequests = errorRecords.length;
+
+  function classifyErrorCategory(rec) {
+    if (rec.status >= 500) {
+      return '5xx';
+    }
+    if (rec.status >= 400) {
+      return '4xx';
+    }
+    return 'network';
+  }
+
+  const errorBreakdownMap = new Map();
+  for (const rec of errorRecords) {
+    const category = classifyErrorCategory(rec);
+    const errorType = rec.status > 0 ? `HTTP ${rec.status}` : rec.failureText || 'Network Error';
+    const elapsedMin = Math.round(((rec.ts - minTs) / 60_000) * 10) / 10;
+    let group = errorBreakdownMap.get(errorType);
+    if (!group) {
+      group = {
+        errorType,
+        category,
+        count: 0,
+        firstElapsedMin: elapsedMin,
+        lastElapsedMin: elapsedMin,
+      };
+      errorBreakdownMap.set(errorType, group);
+    }
+    group.count += 1;
+    if (elapsedMin < group.firstElapsedMin) {
+      group.firstElapsedMin = elapsedMin;
+    }
+    if (elapsedMin > group.lastElapsedMin) {
+      group.lastElapsedMin = elapsedMin;
+    }
+  }
+
+  const errorBreakdown = Array.from(errorBreakdownMap.values())
+    .map(g => ({
+      ...g,
+      pctOfErrors: errorRequests > 0 ? Math.round((g.count / errorRequests) * 1000) / 10 : 0,
+    }))
+    .sort((a, b) => b.count - a.count);
+
+  const categoryPriority = { '5xx': 0, '4xx': 1, network: 2 };
+  const errorOccurrences = [...errorRecords]
+    .sort((a, b) => {
+      const pa = categoryPriority[classifyErrorCategory(a)];
+      const pb = categoryPriority[classifyErrorCategory(b)];
+      if (pa !== pb) {
+        return pa - pb;
+      }
+      return a.ts - b.ts;
+    })
+    .slice(0, 500)
+    .map(r => ({
+      tsIso: new Date(r.ts).toISOString(),
+      elapsedMin: Math.round(((r.ts - minTs) / 60_000) * 10) / 10,
+      category: classifyErrorCategory(r),
+      status: r.status,
+      failureText: r.failureText ?? '',
+      method: r.method,
+      route: r.route,
+      ttfbMs: r.ttfbMs,
+      project: r.project,
+      shard: r.shard,
+      testTitle: r.testTitle,
+    }));
+
   const summary = {
     totalRequests: records.length,
     errorRequests,
@@ -595,13 +763,15 @@ function main() {
     buckets,
     endpoints: endpoints.slice(0, 50),
     slowestRequests,
+    errorBreakdown,
+    errorOccurrences,
   };
 
   fs.mkdirSync(args.outputDir, { recursive: true });
   fs.writeFileSync(path.join(args.outputDir, 'perf-summary.json'), JSON.stringify(reportData, null, 2));
   fs.writeFileSync(
     path.join(args.outputDir, 'perf-report.html'),
-    renderHtmlReport({ metadata, summary, buckets, endpoints, slowestRequests })
+    renderHtmlReport({ metadata, summary, buckets, endpoints, slowestRequests, errorBreakdown, errorOccurrences })
   );
 
   console.log(
