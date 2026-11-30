@@ -1,7 +1,7 @@
 import { Response } from '@playwright/test';
 import { SendingNumber, TEST_SENDING_NUMBER_NAME } from '@stevanfreeborn/onspring-models';
 import { Task } from '@stevanfreeborn/screenplay';
-import { WebActor } from '@stevanfreeborn/screenplay-playwright';
+import { Retry, WebActor } from '@stevanfreeborn/screenplay-playwright';
 import { KendoGridTasks } from '../common/controls/kendoGrid.js';
 import { AdminNavTargets } from '../common/navs/adminNav.targets.js';
 import {
@@ -11,6 +11,21 @@ import {
   RequestNumberDialogTargets,
   SendingNumberAdminPageTargets,
 } from './sendingNumber.targets.js';
+
+async function selectFirstReassignNumber(actor: WebActor): Promise<void> {
+  await actor.attemptsTo(
+    Retry.until(
+      async retryActor => {
+        await retryActor.browse().click(DeleteSendingNumberDialogTargets.numberSelector);
+        await retryActor.browse().waitForState(DeleteSendingNumberDialogTargets.firstNumberOption, 'visible', {
+          timeout: 5_000,
+        });
+        await retryActor.browse().click(DeleteSendingNumberDialogTargets.firstNumberOption);
+      },
+      { intervals: [500, 1_000, 2_000], timeout: 30_000 }
+    )
+  );
+}
 
 export const SendingNumberTasks = {
   gotoAdminPage:
@@ -110,8 +125,7 @@ export const SendingNumberTasks = {
         .isVisibleWithin(DeleteSendingNumberDialogTargets.numberSelector, 2000);
 
       if (isReassignVisible) {
-        await actor.browse().click(DeleteSendingNumberDialogTargets.numberSelector);
-        await actor.browse().click(DeleteSendingNumberDialogTargets.firstNumberOption);
+        await selectFirstReassignNumber(actor);
       }
 
       await actor.browse().type(DeleteSendingNumberDialogTargets.okInput, 'OK');
@@ -161,8 +175,7 @@ export const SendingNumberTasks = {
           .isVisibleWithin(DeleteSendingNumberDialogTargets.numberSelector, 2000);
 
         if (isReassignVisible) {
-          await actor.browse().click(DeleteSendingNumberDialogTargets.numberSelector);
-          await actor.browse().click(DeleteSendingNumberDialogTargets.firstNumberOption);
+          await selectFirstReassignNumber(actor);
         }
 
         await actor.browse().type(DeleteSendingNumberDialogTargets.okInput, 'OK', { delay: 150 });
