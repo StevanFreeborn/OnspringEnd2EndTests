@@ -6,7 +6,7 @@ A suite of automated web application tests for the [Onspring](https://onspring.c
 - [Playwright](https://playwright.dev)
 - [Screenplay Pattern](docs/architecture.md)
 
-For conceptual Screenplay design rules, see the [Architecture Guide](docs/architecture.md). For contributor workflows, code placement, conventions, and pre-PR checks, see the [Contributing Guide](CONTRIBUTING.md).
+For conceptual Screenplay design rules, see the [Architecture Guide](docs/ARCHITECTURE.md). For contributor workflows, code placement, conventions, and pre-PR checks, see the [Contributing Guide](CONTRIBUTING.md). For the artifacts published alongside each test report, see the [Web Server Performance Report](docs/PERFORMANCE_REPORT.md) and [Test Summary Report](docs/TEST_SUMMARY.md).
 
 ## Getting Started
 
