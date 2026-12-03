@@ -247,7 +247,11 @@ jobs:
       - name: Rename reports
         run: count=1; for file in $(find ./all-blob-reports -maxdepth 1 -type f -name "*.zip"); do mv "$file" "all-blob-reports/report-$count.zip"; count=$((count+1)); done
       - name: Merge into HTML Report
-        run: npx playwright merge-reports --reporter html ./all-blob-reports
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: merged-report.json
+        run: npx playwright merge-reports --reporter html,json ./all-blob-reports
+      - name: Generate test summary
+        run: node ./scripts/generateTestSummary.mjs --input merged-report.json --output-dir playwright-report
       - name: Generate performance report
         env:
           MAX_PARALLEL: 15
