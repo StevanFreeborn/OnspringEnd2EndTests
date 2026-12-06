@@ -1,0 +1,51 @@
+name: Download artifacts
+description: >-
+  Downloads and extracts artifacts for the current workflow run. Archives are downloaded without
+  decompression and extracted with Python to avoid the unzip-stream bug in
+  actions/download-artifact that fails on valid ZIP files with "unexpected end of file"
+  (Z_BUF_ERROR). See https://github.com/actions/download-artifact/issues/310.
+
+inputs:
+  pattern:
+    description: Glob pattern used to select artifacts from the current run.
+    required: true
+  path:
+    description: Directory where the extracted artifact contents are written.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Download artifact archives
+      id: download
+      continue-on-error: true
+      uses: actions/download-artifact@v8
+      with:
+        pattern: ${{ inputs.pattern }}
+        merge-multiple: true
+        path: ${{ inputs.path }}-archives
+        skip-decompress: true
+    - name: Retry downloading artifact archives
+      id: retry
+      if: steps.download.outcome == 'failure'
+      continue-on-error: true
+      uses: actions/download-artifact@v8
+      with:
+        pattern: ${{ inputs.pattern }}
+        merge-multiple: true
+        path: ${{ inputs.path }}-archives
+        skip-decompress: true
+    - name: Verify artifact download
+      if: steps.download.outcome == 'failure' && steps.retry.outcome == 'failure'
+      shell: bash
+      run: |
+        echo "::error::Unable to download artifacts matching '${{ inputs.pattern }}'."
+        exit 1
+    - name: Extract artifact archives
+      if: steps.download.outcome == 'success' || steps.retry.outcome == 'success'
+      shell: bash
+      run: bash "$GITHUB_WORKSPACE/scripts/extractArtifactArchives.sh" "${{ inputs.path }}-archives" "${{ inputs.path }}"
+    - name: Remove artifact archives
+      if: steps.download.outcome == 'success' || steps.retry.outcome == 'success'
+      shell: bash
+      run: rm -rf -- "${{ inputs.path }}-archives"

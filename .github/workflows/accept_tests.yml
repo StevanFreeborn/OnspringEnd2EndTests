@@ -198,18 +198,16 @@ jobs:
         run: npm install
       - name: Download blob reports
         if: ${{ needs.run_tests.result != 'skipped' && needs.run_tests.result != 'cancelled' }}
-        uses: actions/download-artifact@v8
+        uses: ./.github/actions/download-artifacts
         with:
           pattern: all-blob-reports-*
-          merge-multiple: true
           path: all-blob-reports
       - name: Download perf metrics
         if: ${{ needs.run_tests.result != 'skipped' && needs.run_tests.result != 'cancelled' }}
-        uses: actions/download-artifact@v8
+        uses: ./.github/actions/download-artifacts
         continue-on-error: true
         with:
           pattern: perf-metrics-*
-          merge-multiple: true
           path: all-perf-metrics
       - name: Rename reports
         if: ${{ needs.run_tests.result != 'skipped' && needs.run_tests.result != 'cancelled' }}
