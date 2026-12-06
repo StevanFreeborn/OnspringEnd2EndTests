@@ -126,6 +126,8 @@ Builds workspace packages, runs package unit tests, and runs ESLint and Prettier
 
 Runs on pull requests targeting `master`. Executes tests changed by the pull request up to 3 times with 1 retry to ensure stability.
 
+When a workflow needs to download test-report artifacts, use the local [download-artifacts composite action](./.github/actions/download-artifacts/action.yml) rather than `actions/download-artifact` directly. It downloads archives without decompression and extracts them with Python to avoid an upstream `unzip-stream` bug that can fail on valid ZIP files ([actions/download-artifact#310](https://github.com/actions/download-artifact/issues/310)).
+
 ## Additional Testing Guides
 
 ### SFTP Testing

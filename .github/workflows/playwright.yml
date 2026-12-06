@@ -232,17 +232,15 @@ jobs:
       - name: Install dependencies
         run: npm install
       - name: Download blob reports
-        uses: actions/download-artifact@v8
+        uses: ./.github/actions/download-artifacts
         with:
           pattern: all-blob-reports-*
-          merge-multiple: true
           path: all-blob-reports
       - name: Download perf metrics
-        uses: actions/download-artifact@v8
+        uses: ./.github/actions/download-artifacts
         continue-on-error: true
         with:
           pattern: perf-metrics-*
-          merge-multiple: true
           path: all-perf-metrics
       - name: Rename reports
         run: count=1; for file in $(find ./all-blob-reports -maxdepth 1 -type f -name "*.zip"); do mv "$file" "all-blob-reports/report-$count.zip"; count=$((count+1)); done
