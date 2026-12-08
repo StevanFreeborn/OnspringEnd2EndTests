@@ -121,17 +121,6 @@ export const AppDetailTargets = {
     editGeocodingSettingsLink: (page: Page) => page.getByRole('heading', { name: 'Edit Geocoding' }).getByRole('link'),
     editNotesSettingLink: (page: Page) => page.getByRole('heading', { name: 'Edit Notes' }).getByRole('link'),
   },
-
-  contentSecurityTab: {
-    permissionConfiguration: (page: Page) => page.locator(createSettingSelector('Permission Configuration')),
-    editPermissionsLink: (page: Page) => page.locator('a[data-dialog-name="EditContentAccess"]'),
-    permissionRulesGrid: (page: Page) => page.locator('#grid-content-access'),
-    permissionRuleRow: (page: Page) =>
-      page
-        .locator('#grid-content-access tbody tr[role="row"]')
-        .filter({ hasNot: page.locator('.k-no-data') })
-        .first(),
-  },
 };
 
 export const EditGeneralSettingsModalTargets = {
@@ -189,91 +178,6 @@ export const EditAdminSettingsModalTargets = {
     page.getByRole('dialog', { name: /administration settings/i }).locator('.label:has-text("Roles") + .data'),
   saveButton: (page: Page) =>
     page.getByRole('dialog', { name: /administration settings/i }).getByRole('button', { name: 'Save' }),
-};
-
-export const EditContentAccessModalTargets = {
-  modal: (page: Page) => page.getByRole('dialog', { name: /content security/i }),
-  permissionConfigurationSelect: (page: Page) =>
-    page.getByRole('dialog', { name: /content security/i }).locator('[aria-labelledby="AccessType_label"]'),
-  addPermissionRuleButton: (page: Page) =>
-    page.getByRole('dialog', { name: /content security/i }).getByRole('button', { name: 'Add Permission Rule' }),
-  permissionRulesGrid: (page: Page) =>
-    page.getByRole('dialog', { name: /content security/i }).locator('#content-access-grid'),
-  permissionRuleRow: (page: Page) =>
-    page
-      .getByRole('dialog', { name: /content security/i })
-      .locator('#content-access-grid tbody tr[role="row"]')
-      .filter({ hasNot: page.locator('.k-no-data') })
-      .first(),
-  editPermissionRuleButton: (page: Page) =>
-    page
-      .getByRole('dialog', { name: /content security/i })
-      .locator('#content-access-grid tbody tr[role="row"]')
-      .filter({ hasNot: page.locator('.k-no-data') })
-      .first()
-      .getByTitle('Edit Permission Rule'),
-  deletePermissionRuleButton: (page: Page) =>
-    page
-      .getByRole('dialog', { name: /content security/i })
-      .locator('#content-access-grid tbody tr[role="row"]')
-      .filter({ hasNot: page.locator('.k-no-data') })
-      .first()
-      .getByTitle('Delete Permission Rule'),
-  saveButton: (page: Page) =>
-    page.getByRole('dialog', { name: /content security/i }).getByRole('button', { name: 'Save' }),
-};
-
-export const PermissionRuleDialogTargets = {
-  modal: (page: Page) => page.getByRole('dialog', { name: /add permission rule|edit permission rule/i }),
-  readCheckbox: (page: Page) =>
-    page.getByRole('dialog', { name: /add permission rule|edit permission rule/i }).locator('#chkRead'),
-  updateCheckbox: (page: Page) =>
-    page.getByRole('dialog', { name: /add permission rule|edit permission rule/i }).locator('label.checkbox', {
-      hasText: 'Update',
-    }),
-  updateCheckboxInput: (page: Page) =>
-    page
-      .getByRole('dialog', { name: /add permission rule|edit permission rule/i })
-      .locator('label.checkbox', { hasText: 'Update' })
-      .locator('input[type="checkbox"]'),
-  deleteCheckbox: (page: Page) =>
-    page.getByRole('dialog', { name: /add permission rule|edit permission rule/i }).locator('label.checkbox', {
-      hasText: 'Delete',
-    }),
-  deleteCheckboxInput: (page: Page) =>
-    page
-      .getByRole('dialog', { name: /add permission rule|edit permission rule/i })
-      .locator('label.checkbox', { hasText: 'Delete' })
-      .locator('input[type="checkbox"]'),
-  fieldsSelector: (page: Page) =>
-    page
-      .getByRole('dialog', { name: /add permission rule|edit permission rule/i })
-      .locator('.label:has-text("Fields") + .data .onx-selector'),
-  usersSelector: (page: Page) =>
-    page
-      .getByRole('dialog', { name: /add permission rule|edit permission rule/i })
-      .locator('.label:has-text("Users") + .data .onx-selector'),
-  groupsSelector: (page: Page) =>
-    page
-      .getByRole('dialog', { name: /add permission rule|edit permission rule/i })
-      .locator('.label:has-text("Groups") + .data .onx-selector'),
-  rolesSelector: (page: Page) =>
-    page
-      .getByRole('dialog', { name: /add permission rule|edit permission rule/i })
-      .locator('.label:has-text("Roles") + .data .onx-selector'),
-  applyToSelect: (page: Page) =>
-    page
-      .getByRole('dialog', { name: /add permission rule|edit permission rule/i })
-      .locator('[aria-labelledby="AppliesTo_label"]'),
-  okButton: (page: Page) =>
-    page.getByRole('dialog', { name: /add permission rule|edit permission rule/i }).getByRole('button', {
-      name: 'OK',
-      exact: true,
-    }),
-  cancelButton: (page: Page) =>
-    page
-      .getByRole('dialog', { name: /add permission rule|edit permission rule/i })
-      .getByRole('button', { name: 'Cancel' }),
 };
 
 export const EditGeocodingSettingsModalTargets = {
