@@ -72,6 +72,7 @@ export const AppDetailTargets = {
   documentsTabButton: (page: Page) => page.getByRole('tab', { name: 'Documents' }),
   messagingTabButton: (page: Page) => page.getByRole('tab', { name: 'Messaging' }),
   recordRetentionTabButton: (page: Page) => page.getByRole('tab', { name: 'Record Retention' }),
+  contentSecurityTabButton: (page: Page) => page.getByRole('tab', { name: 'Content Security' }),
 
   generalTab: {
     name: (page: Page) => page.locator(createSettingSelector('Name')),
@@ -119,6 +120,11 @@ export const AppDetailTargets = {
       page.getByRole('heading', { name: 'Edit Administration Settings' }).getByRole('link'),
     editGeocodingSettingsLink: (page: Page) => page.getByRole('heading', { name: 'Edit Geocoding' }).getByRole('link'),
     editNotesSettingLink: (page: Page) => page.getByRole('heading', { name: 'Edit Notes' }).getByRole('link'),
+  },
+
+  contentSecurityTab: {
+    permissionConfiguration: (page: Page) => page.locator(createSettingSelector('Permission Configuration')),
+    editPermissionsLink: (page: Page) => page.locator('a[data-dialog-name="EditContentAccess"]'),
   },
 };
 
@@ -177,6 +183,14 @@ export const EditAdminSettingsModalTargets = {
     page.getByRole('dialog', { name: /administration settings/i }).locator('.label:has-text("Roles") + .data'),
   saveButton: (page: Page) =>
     page.getByRole('dialog', { name: /administration settings/i }).getByRole('button', { name: 'Save' }),
+};
+
+export const EditContentAccessModalTargets = {
+  modal: (page: Page) => page.getByRole('dialog', { name: /content security/i }),
+  permissionConfigurationSelect: (page: Page) =>
+    page.getByRole('dialog', { name: /content security/i }).locator('[aria-labelledby="AccessType_label"]'),
+  saveButton: (page: Page) =>
+    page.getByRole('dialog', { name: /content security/i }).getByRole('button', { name: 'Save' }),
 };
 
 export const EditGeocodingSettingsModalTargets = {
