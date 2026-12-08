@@ -570,6 +570,25 @@ export const AppTasks = {
       await actor.browse().waitForState(EditContentAccessModalTargets.modal, 'hidden');
     },
 
+  deletePermissionRule:
+    (): Task<WebActor> =>
+    async (actor: WebActor): Promise<void> => {
+      if ((await actor.browse().isVisible(AppDetailTargets.contentSecurityTab.editPermissionsLink)) === false) {
+        await actor.browse().click(AppDetailTargets.contentSecurityTabButton);
+      }
+
+      await actor.browse().click(AppDetailTargets.contentSecurityTab.editPermissionsLink);
+      await actor.browse().waitForState(EditContentAccessModalTargets.modal, 'visible');
+
+      await actor.browse().hover(EditContentAccessModalTargets.permissionRuleRow);
+      await actor.browse().click(EditContentAccessModalTargets.deletePermissionRuleButton);
+      await actor.browse().click(DeleteDialogTargets.deleteButton);
+      await actor.browse().waitForDetached(DeleteDialogTargets.dialog);
+
+      await actor.browse().click(EditContentAccessModalTargets.saveButton);
+      await actor.browse().waitForState(EditContentAccessModalTargets.modal, 'hidden');
+    },
+
   updateNotes:
     (notes: string): Task<WebActor> =>
     async (actor: WebActor): Promise<void> => {

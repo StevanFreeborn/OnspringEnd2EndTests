@@ -212,6 +212,13 @@ export const EditContentAccessModalTargets = {
       .filter({ hasNot: page.locator('.k-no-data') })
       .first()
       .getByTitle('Edit Permission Rule'),
+  deletePermissionRuleButton: (page: Page) =>
+    page
+      .getByRole('dialog', { name: /content security/i })
+      .locator('#content-access-grid tbody tr[role="row"]')
+      .filter({ hasNot: page.locator('.k-no-data') })
+      .first()
+      .getByTitle('Delete Permission Rule'),
   saveButton: (page: Page) =>
     page.getByRole('dialog', { name: /content security/i }).getByRole('button', { name: 'Save' }),
 };
