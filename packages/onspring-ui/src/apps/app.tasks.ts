@@ -29,12 +29,21 @@ import {
   ExportFieldsAndObjectsReportOptions,
   LayoutDropzoneLocation,
   OptionTargets,
+  PermissionRuleDialogTargets,
 } from './apps.targets.js';
 
 export type UpdateLayoutPropertiesOptions = {
   name?: string;
   enabled?: boolean;
   roleNames?: string[];
+};
+
+export type AddPermissionRuleOptions = {
+  permissions: ('Read' | 'Update' | 'Delete')[];
+  fields?: string[];
+  users?: string[];
+  groups?: string[];
+  roles?: string[];
 };
 
 async function waitForLayoutDesignerReady(actor: WebActor): Promise<void> {
@@ -446,6 +455,58 @@ export const AppTasks = {
       await actor.browse().click(AppDetailTargets.contentSecurityTab.editPermissionsLink);
       await actor.browse().click(EditContentAccessModalTargets.permissionConfigurationSelect);
       await actor.browse().click(OptionTargets.byName(permissionType));
+      await actor.browse().click(EditContentAccessModalTargets.saveButton);
+      await actor.browse().waitForState(EditContentAccessModalTargets.modal, 'hidden');
+    },
+
+  addPermissionRule:
+    (options: AddPermissionRuleOptions): Task<WebActor> =>
+    async (actor: WebActor): Promise<void> => {
+      if ((await actor.browse().isVisible(AppDetailTargets.contentSecurityTab.editPermissionsLink)) === false) {
+        await actor.browse().click(AppDetailTargets.contentSecurityTabButton);
+      }
+
+      await actor.browse().click(AppDetailTargets.contentSecurityTab.editPermissionsLink);
+      await actor.browse().click(EditContentAccessModalTargets.permissionConfigurationSelect);
+      await actor.browse().click(OptionTargets.byName('Private'));
+      await actor.browse().click(EditContentAccessModalTargets.addPermissionRuleButton);
+
+      await actor.browse().waitForState(PermissionRuleDialogTargets.modal, 'visible');
+
+      if (options.permissions.includes('Update')) {
+        await actor.browse().click(PermissionRuleDialogTargets.updateCheckbox);
+      }
+
+      if (options.permissions.includes('Delete')) {
+        await actor.browse().click(PermissionRuleDialogTargets.deleteCheckbox);
+      }
+
+      if (options.fields?.length) {
+        await actor.attemptsTo(
+          DualPaneSelector.selectOptions(PermissionRuleDialogTargets.fieldsSelector, options.fields)
+        );
+      }
+
+      if (options.users?.length) {
+        await actor.attemptsTo(
+          DualPaneSelector.selectOptions(PermissionRuleDialogTargets.usersSelector, options.users)
+        );
+      }
+
+      if (options.groups?.length) {
+        await actor.attemptsTo(
+          DualPaneSelector.selectOptions(PermissionRuleDialogTargets.groupsSelector, options.groups)
+        );
+      }
+
+      if (options.roles?.length) {
+        await actor.attemptsTo(
+          DualPaneSelector.selectOptions(PermissionRuleDialogTargets.rolesSelector, options.roles)
+        );
+      }
+
+      await actor.browse().click(PermissionRuleDialogTargets.okButton);
+      await actor.browse().waitForState(PermissionRuleDialogTargets.modal, 'hidden');
       await actor.browse().click(EditContentAccessModalTargets.saveButton);
       await actor.browse().waitForState(EditContentAccessModalTargets.modal, 'hidden');
     },
