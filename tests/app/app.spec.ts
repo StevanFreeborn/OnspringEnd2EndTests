@@ -826,6 +826,49 @@ test.describe('app', () => {
     });
   });
 
+  test('Create a permission rule from the Content Security tab of an app', async ({ sysAdminActor }) => {
+    test.info().annotations.push({
+      type: AnnotationType.TestId,
+      description: 'Test-260',
+    });
+
+    const appName = FakeDataFactory.createFakeAppName();
+    appsToDelete.push(appName);
+
+    await test.step('Create the app whose permission rule will be added', async () => {
+      await sysAdminActor.attemptsTo(AppTasks.create(appName));
+      await sysAdminActor.browse().click(AppDetailTargets.contentSecurityTabButton);
+      await sysAdminActor.browse().check(AppDetailTargets.contentSecurityTab.permissionConfiguration).hasText('Public');
+    });
+
+    await test.step('Create the permission rule', async () => {
+      await sysAdminActor.attemptsTo(
+        AppTasks.addPermissionRule({
+          permissions: ['Read', 'Update'],
+          fields: ['Created By'],
+        })
+      );
+    });
+
+    await test.step('Verify the permission rule was created', async () => {
+      await sysAdminActor
+        .browse()
+        .check(AppDetailTargets.contentSecurityTab.permissionConfiguration)
+        .hasText('Private');
+      await sysAdminActor.browse().check(AppDetailTargets.contentSecurityTab.permissionRuleRow).isVisible();
+      await sysAdminActor.browse().check(AppDetailTargets.contentSecurityTab.permissionRuleRow).containsText('Read');
+      await sysAdminActor.browse().check(AppDetailTargets.contentSecurityTab.permissionRuleRow).containsText('Update');
+      await sysAdminActor
+        .browse()
+        .check(AppDetailTargets.contentSecurityTab.permissionRuleRow)
+        .containsText('Created By');
+      await sysAdminActor
+        .browse()
+        .check(AppDetailTargets.contentSecurityTab.permissionRuleRow)
+        .containsText('All Records');
+    });
+  });
+
   test('Enable geocoding for an app', async ({ sysAdminActor }) => {
     test.info().annotations.push({
       type: AnnotationType.TestId,
