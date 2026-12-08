@@ -24,6 +24,8 @@ export * from './apiKeys/apiKey.tasks.js';
 export * from './apps/apps.targets.js';
 export * from './apps/app.questions.js';
 export * from './apps/app.tasks.js';
+export * from './contentSecurity/contentSecurity.targets.js';
+export * from './contentSecurity/contentSecurity.tasks.js';
 export * from './fields/fields.targets.js';
 export * from './fields/fields.questions.js';
 export * from './fields/fields.tasks.js';
