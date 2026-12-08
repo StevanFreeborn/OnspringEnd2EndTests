@@ -511,6 +511,65 @@ export const AppTasks = {
       await actor.browse().waitForState(EditContentAccessModalTargets.modal, 'hidden');
     },
 
+  updatePermissionRule:
+    (options: AddPermissionRuleOptions): Task<WebActor> =>
+    async (actor: WebActor): Promise<void> => {
+      if ((await actor.browse().isVisible(AppDetailTargets.contentSecurityTab.editPermissionsLink)) === false) {
+        await actor.browse().click(AppDetailTargets.contentSecurityTabButton);
+      }
+
+      await actor.browse().click(AppDetailTargets.contentSecurityTab.editPermissionsLink);
+      await actor.browse().waitForState(EditContentAccessModalTargets.modal, 'visible');
+
+      await actor.browse().hover(EditContentAccessModalTargets.permissionRuleRow);
+      await actor.browse().click(EditContentAccessModalTargets.editPermissionRuleButton);
+      await actor.browse().waitForState(PermissionRuleDialogTargets.modal, 'visible');
+
+      const readChecked = await actor.browse().isChecked(PermissionRuleDialogTargets.readCheckbox);
+      if (readChecked !== options.permissions.includes('Read')) {
+        await actor.browse().click(PermissionRuleDialogTargets.readCheckbox);
+      }
+
+      const updateChecked = await actor.browse().isChecked(PermissionRuleDialogTargets.updateCheckboxInput);
+      if (updateChecked !== options.permissions.includes('Update')) {
+        await actor.browse().click(PermissionRuleDialogTargets.updateCheckbox);
+      }
+
+      const deleteChecked = await actor.browse().isChecked(PermissionRuleDialogTargets.deleteCheckboxInput);
+      if (deleteChecked !== options.permissions.includes('Delete')) {
+        await actor.browse().click(PermissionRuleDialogTargets.deleteCheckbox);
+      }
+
+      if (options.fields?.length) {
+        await actor.attemptsTo(
+          DualPaneSelector.selectOptions(PermissionRuleDialogTargets.fieldsSelector, options.fields)
+        );
+      }
+
+      if (options.users?.length) {
+        await actor.attemptsTo(
+          DualPaneSelector.selectOptions(PermissionRuleDialogTargets.usersSelector, options.users)
+        );
+      }
+
+      if (options.groups?.length) {
+        await actor.attemptsTo(
+          DualPaneSelector.selectOptions(PermissionRuleDialogTargets.groupsSelector, options.groups)
+        );
+      }
+
+      if (options.roles?.length) {
+        await actor.attemptsTo(
+          DualPaneSelector.selectOptions(PermissionRuleDialogTargets.rolesSelector, options.roles)
+        );
+      }
+
+      await actor.browse().click(PermissionRuleDialogTargets.okButton);
+      await actor.browse().waitForState(PermissionRuleDialogTargets.modal, 'hidden');
+      await actor.browse().click(EditContentAccessModalTargets.saveButton);
+      await actor.browse().waitForState(EditContentAccessModalTargets.modal, 'hidden');
+    },
+
   updateNotes:
     (notes: string): Task<WebActor> =>
     async (actor: WebActor): Promise<void> => {

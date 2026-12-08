@@ -205,6 +205,13 @@ export const EditContentAccessModalTargets = {
       .locator('#content-access-grid tbody tr[role="row"]')
       .filter({ hasNot: page.locator('.k-no-data') })
       .first(),
+  editPermissionRuleButton: (page: Page) =>
+    page
+      .getByRole('dialog', { name: /content security/i })
+      .locator('#content-access-grid tbody tr[role="row"]')
+      .filter({ hasNot: page.locator('.k-no-data') })
+      .first()
+      .getByTitle('Edit Permission Rule'),
   saveButton: (page: Page) =>
     page.getByRole('dialog', { name: /content security/i }).getByRole('button', { name: 'Save' }),
 };
@@ -217,10 +224,20 @@ export const PermissionRuleDialogTargets = {
     page.getByRole('dialog', { name: /add permission rule|edit permission rule/i }).locator('label.checkbox', {
       hasText: 'Update',
     }),
+  updateCheckboxInput: (page: Page) =>
+    page
+      .getByRole('dialog', { name: /add permission rule|edit permission rule/i })
+      .locator('label.checkbox', { hasText: 'Update' })
+      .locator('input[type="checkbox"]'),
   deleteCheckbox: (page: Page) =>
     page.getByRole('dialog', { name: /add permission rule|edit permission rule/i }).locator('label.checkbox', {
       hasText: 'Delete',
     }),
+  deleteCheckboxInput: (page: Page) =>
+    page
+      .getByRole('dialog', { name: /add permission rule|edit permission rule/i })
+      .locator('label.checkbox', { hasText: 'Delete' })
+      .locator('input[type="checkbox"]'),
   fieldsSelector: (page: Page) =>
     page
       .getByRole('dialog', { name: /add permission rule|edit permission rule/i })
