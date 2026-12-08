@@ -21,6 +21,7 @@ import {
   CreateAppModalTargets,
   DeleteAppDialogTargets,
   EditAdminSettingsModalTargets,
+  EditContentAccessModalTargets,
   EditDisplaySettingsModalTargets,
   EditGeneralSettingsModalTargets,
   EditGeocodingSettingsModalTargets,
@@ -433,6 +434,20 @@ export const AppTasks = {
 
       await actor.browse().click(EditAdminSettingsModalTargets.saveButton);
       await actor.browse().waitForState(EditAdminSettingsModalTargets.modal, 'hidden');
+    },
+
+  setPermissionConfiguration:
+    (permissionType: 'Public' | 'Private'): Task<WebActor> =>
+    async (actor: WebActor): Promise<void> => {
+      if ((await actor.browse().isVisible(AppDetailTargets.contentSecurityTab.editPermissionsLink)) === false) {
+        await actor.browse().click(AppDetailTargets.contentSecurityTabButton);
+      }
+
+      await actor.browse().click(AppDetailTargets.contentSecurityTab.editPermissionsLink);
+      await actor.browse().click(EditContentAccessModalTargets.permissionConfigurationSelect);
+      await actor.browse().click(OptionTargets.byName(permissionType));
+      await actor.browse().click(EditContentAccessModalTargets.saveButton);
+      await actor.browse().waitForState(EditContentAccessModalTargets.modal, 'hidden');
     },
 
   updateNotes:

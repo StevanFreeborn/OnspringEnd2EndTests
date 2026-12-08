@@ -767,6 +767,33 @@ test.describe('app', () => {
     });
   });
 
+  test("Set an app's Permission Configuration to Private", async ({ sysAdminActor }) => {
+    test.info().annotations.push({
+      type: AnnotationType.TestId,
+      description: 'Test-258',
+    });
+
+    const appName = FakeDataFactory.createFakeAppName();
+    appsToDelete.push(appName);
+
+    await test.step('Create the app whose permission configuration will be changed', async () => {
+      await sysAdminActor.attemptsTo(AppTasks.create(appName));
+      await sysAdminActor.browse().click(AppDetailTargets.contentSecurityTabButton);
+      await sysAdminActor.browse().check(AppDetailTargets.contentSecurityTab.permissionConfiguration).hasText('Public');
+    });
+
+    await test.step("Set the app's permission configuration to private", async () => {
+      await sysAdminActor.attemptsTo(AppTasks.setPermissionConfiguration('Private'));
+    });
+
+    await test.step("Verify the app's permission configuration was set to private", async () => {
+      await sysAdminActor
+        .browse()
+        .check(AppDetailTargets.contentSecurityTab.permissionConfiguration)
+        .hasText('Private');
+    });
+  });
+
   test('Enable geocoding for an app', async ({ sysAdminActor }) => {
     test.info().annotations.push({
       type: AnnotationType.TestId,
