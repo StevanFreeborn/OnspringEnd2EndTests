@@ -914,6 +914,36 @@ test.describe('app', () => {
     });
   });
 
+  test("Delete a permission rule from an app's Content Security tab", async ({ sysAdminActor }) => {
+    test.info().annotations.push({
+      type: AnnotationType.TestId,
+      description: 'Test-262',
+    });
+
+    const appName = FakeDataFactory.createFakeAppName();
+    appsToDelete.push(appName);
+
+    await test.step('Create the app and add a permission rule to delete', async () => {
+      await sysAdminActor.attemptsTo(AppTasks.create(appName));
+      await sysAdminActor.browse().click(AppDetailTargets.contentSecurityTabButton);
+      await sysAdminActor.attemptsTo(
+        AppTasks.addPermissionRule({
+          permissions: ['Read', 'Update'],
+          fields: ['Created By'],
+        })
+      );
+      await sysAdminActor.browse().check(AppDetailTargets.contentSecurityTab.permissionRuleRow).isVisible();
+    });
+
+    await test.step('Delete the permission rule', async () => {
+      await sysAdminActor.attemptsTo(AppTasks.deletePermissionRule());
+    });
+
+    await test.step('Verify the permission rule was deleted', async () => {
+      await sysAdminActor.browse().check(AppDetailTargets.contentSecurityTab.permissionRuleRow).isHidden();
+    });
+  });
+
   test('Enable geocoding for an app', async ({ sysAdminActor }) => {
     test.info().annotations.push({
       type: AnnotationType.TestId,
