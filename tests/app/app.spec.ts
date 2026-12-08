@@ -869,6 +869,51 @@ test.describe('app', () => {
     });
   });
 
+  test('Update a permission rule from the Content Security tab of an app', async ({ sysAdminActor }) => {
+    test.info().annotations.push({
+      type: AnnotationType.TestId,
+      description: 'Test-261',
+    });
+
+    const appName = FakeDataFactory.createFakeAppName();
+    appsToDelete.push(appName);
+
+    await test.step('Create the app and add a permission rule to update', async () => {
+      await sysAdminActor.attemptsTo(AppTasks.create(appName));
+      await sysAdminActor.browse().click(AppDetailTargets.contentSecurityTabButton);
+      await sysAdminActor.attemptsTo(
+        AppTasks.addPermissionRule({
+          permissions: ['Read', 'Update'],
+          fields: ['Created By'],
+        })
+      );
+      await sysAdminActor.browse().check(AppDetailTargets.contentSecurityTab.permissionRuleRow).containsText('Update');
+    });
+
+    await test.step('Update the permission rule', async () => {
+      await sysAdminActor.attemptsTo(
+        AppTasks.updatePermissionRule({
+          permissions: ['Read', 'Delete'],
+          fields: ['Created By'],
+        })
+      );
+    });
+
+    await test.step('Verify the permission rule was updated', async () => {
+      await sysAdminActor.browse().check(AppDetailTargets.contentSecurityTab.permissionRuleRow).isVisible();
+      await sysAdminActor.browse().check(AppDetailTargets.contentSecurityTab.permissionRuleRow).containsText('Read');
+      await sysAdminActor.browse().check(AppDetailTargets.contentSecurityTab.permissionRuleRow).containsText('Delete');
+      await sysAdminActor
+        .browse()
+        .check(AppDetailTargets.contentSecurityTab.permissionRuleRow)
+        .containsText('Created By');
+      await sysAdminActor
+        .browse()
+        .check(AppDetailTargets.contentSecurityTab.permissionRuleRow)
+        .containsText('All Records');
+    });
+  });
+
   test('Enable geocoding for an app', async ({ sysAdminActor }) => {
     test.info().annotations.push({
       type: AnnotationType.TestId,
