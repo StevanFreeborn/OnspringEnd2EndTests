@@ -45,6 +45,27 @@ export type AddInheritanceGrantOptions = {
   applyTo?: 'All Records' | 'Records that match Logic';
 };
 
+export type UpdateInheritanceGrantOptions = {
+  permissionSettings?: 'Use Parent Settings' | 'Select Specific Settings';
+  permissions?: ('Update' | 'Delete')[];
+  applyTo?: 'All Records' | 'Records that match Logic';
+};
+
+async function saveInheritanceGrant(actor: WebActor, pathRegex: RegExp): Promise<void> {
+  const saveResponse = actor
+    .browse()
+    .waitForResponse((r: Response) => pathRegex.test(new URL(r.url()).pathname) && r.request().method() === 'POST');
+
+  await actor.browse().click(InheritanceGrantDialogTargets.saveButton);
+
+  const response = await saveResponse;
+  if (response.status() !== 200) {
+    throw new Error(`Saving the inheritance grant failed with status ${response.status()}.`);
+  }
+
+  await actor.browse().waitForState(InheritanceGrantDialogTargets.modal, 'hidden');
+}
+
 export const ContentSecurityTasks = {
   setPermissionConfiguration:
     (permissionType: 'Public' | 'Private'): Task<WebActor> =>
@@ -192,21 +213,35 @@ export const ContentSecurityTasks = {
         await actor.browse().click(OptionTargets.byName(options.applyTo));
       }
 
-      const saveResponse = actor
-        .browse()
-        .waitForResponse(
-          (r: Response) =>
-            InheritanceGrantDialogTargets.addInheritanceGrantPathRegex.test(new URL(r.url()).pathname) &&
-            r.request().method() === 'POST'
-        );
+      await saveInheritanceGrant(actor, InheritanceGrantDialogTargets.addInheritanceGrantPathRegex);
+    },
 
-      await actor.browse().click(InheritanceGrantDialogTargets.saveButton);
+  updateInheritanceGrant:
+    (options: UpdateInheritanceGrantOptions): Task<WebActor> =>
+    async (actor: WebActor): Promise<void> => {
+      await actor.browse().hover(AppContentSecurityTabTargets.inheritanceGrantRow);
+      await actor.browse().click(AppContentSecurityTabTargets.editInheritanceGrantButton);
+      await actor.browse().waitForState(InheritanceGrantDialogTargets.modal, 'visible');
 
-      const response = await saveResponse;
-      if (response.status() !== 200) {
-        throw new Error(`Saving the inheritance grant failed with status ${response.status()}.`);
+      if (options.permissionSettings) {
+        await actor.browse().click(InheritanceGrantDialogTargets.permissionSettingsSelect);
+        await actor.browse().click(OptionTargets.byName(options.permissionSettings));
       }
 
-      await actor.browse().waitForState(InheritanceGrantDialogTargets.modal, 'hidden');
+      if (options.permissions) {
+        await actor
+          .browse()
+          .setChecked(InheritanceGrantDialogTargets.updateCheckbox, options.permissions.includes('Update'));
+        await actor
+          .browse()
+          .setChecked(InheritanceGrantDialogTargets.deleteCheckbox, options.permissions.includes('Delete'));
+      }
+
+      if (options.applyTo) {
+        await actor.browse().click(InheritanceGrantDialogTargets.applyToSelect);
+        await actor.browse().click(OptionTargets.byName(options.applyTo));
+      }
+
+      await saveInheritanceGrant(actor, InheritanceGrantDialogTargets.editInheritanceGrantPathRegex);
     },
 };

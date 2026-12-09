@@ -20,6 +20,8 @@ export const AppContentSecurityTabTargets = {
       .locator('#grid-inheritance-grants tbody tr[role="row"]')
       .filter({ hasNot: page.locator('.k-no-data') })
       .first(),
+  editInheritanceGrantButton: (page: Page) =>
+    AppContentSecurityTabTargets.inheritanceGrantRow(page).getByTitle('Edit Inheritance Grant'),
   noInheritanceGrantsConfigured: (page: Page) => page.locator('#no-grants-configured'),
 };
 
@@ -109,34 +111,37 @@ export const PermissionRuleDialogTargets = {
       .getByRole('button', { name: 'Cancel' }),
 };
 
+const inheritanceGrantDialogName = /add inheritance grant|edit inheritance grant/i;
+
 export const InheritanceGrantDialogTargets = {
-  modal: (page: Page) => page.getByRole('dialog', { name: 'Add Inheritance Grant' }),
+  modal: (page: Page) => page.getByRole('dialog', { name: inheritanceGrantDialogName }),
   permissionSettingsSelect: (page: Page) =>
-    page.getByRole('dialog', { name: 'Add Inheritance Grant' }).getByRole('listbox', { name: 'Permissions' }),
+    page.getByRole('dialog', { name: inheritanceGrantDialogName }).getByRole('listbox', { name: 'Permissions' }),
   addReferenceButton: (page: Page) =>
-    page.getByRole('dialog', { name: 'Add Inheritance Grant' }).getByRole('button', { name: 'Add Reference' }),
+    page.getByRole('dialog', { name: inheritanceGrantDialogName }).getByRole('button', { name: 'Add Reference' }),
   grantedToContainer: (page: Page) =>
-    page.getByRole('dialog', { name: 'Add Inheritance Grant' }).locator('#granted-to-container'),
+    page.getByRole('dialog', { name: inheritanceGrantDialogName }).locator('#granted-to-container'),
   referenceDropdown: (page: Page) =>
     page
-      .getByRole('dialog', { name: 'Add Inheritance Grant' })
+      .getByRole('dialog', { name: inheritanceGrantDialogName })
       .locator('#granted-to-container td[data-field="fieldConfigId"] .k-dropdown-wrap')
       .first(),
   updateCheckbox: (page: Page) =>
     page
-      .getByRole('dialog', { name: 'Add Inheritance Grant' })
+      .getByRole('dialog', { name: inheritanceGrantDialogName })
       .locator('#granted-to-container input[data-update]')
       .first(),
   deleteCheckbox: (page: Page) =>
     page
-      .getByRole('dialog', { name: 'Add Inheritance Grant' })
+      .getByRole('dialog', { name: inheritanceGrantDialogName })
       .locator('#granted-to-container input[data-delete]')
       .first(),
   applyToSelect: (page: Page) =>
-    page.getByRole('dialog', { name: 'Add Inheritance Grant' }).getByRole('listbox', { name: 'Apply To' }),
+    page.getByRole('dialog', { name: inheritanceGrantDialogName }).getByRole('listbox', { name: 'Apply To' }),
   saveButton: (page: Page) =>
-    page.getByRole('dialog', { name: 'Add Inheritance Grant' }).getByRole('button', { name: 'Save', exact: true }),
+    page.getByRole('dialog', { name: inheritanceGrantDialogName }).getByRole('button', { name: 'Save', exact: true }),
   cancelButton: (page: Page) =>
-    page.getByRole('dialog', { name: 'Add Inheritance Grant' }).getByRole('button', { name: 'Cancel' }),
+    page.getByRole('dialog', { name: inheritanceGrantDialogName }).getByRole('button', { name: 'Cancel' }),
   addInheritanceGrantPathRegex: /\/Admin\/App\/\d+\/AddInheritanceGrant$/,
+  editInheritanceGrantPathRegex: /\/Admin\/App\/\d+\/EditInheritanceGrant$/,
 };
