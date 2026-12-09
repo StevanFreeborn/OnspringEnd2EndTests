@@ -22,7 +22,10 @@ export const AppContentSecurityTabTargets = {
       .first(),
   editInheritanceGrantButton: (page: Page) =>
     AppContentSecurityTabTargets.inheritanceGrantRow(page).getByTitle('Edit Inheritance Grant'),
+  deleteInheritanceGrantButton: (page: Page) =>
+    AppContentSecurityTabTargets.inheritanceGrantRow(page).getByTitle('Delete Inheritance Grant'),
   noInheritanceGrantsConfigured: (page: Page) => page.locator('#no-grants-configured'),
+  deleteInheritanceGrantPathRegex: /\/Admin\/App\/\d+\/DeleteInheritanceGrant$/,
 };
 
 export const EditContentAccessModalTargets = {

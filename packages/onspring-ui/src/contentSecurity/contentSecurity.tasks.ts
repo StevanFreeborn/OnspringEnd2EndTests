@@ -244,4 +244,30 @@ export const ContentSecurityTasks = {
 
       await saveInheritanceGrant(actor, InheritanceGrantDialogTargets.editInheritanceGrantPathRegex);
     },
+
+  deleteInheritanceGrant:
+    (): Task<WebActor> =>
+    async (actor: WebActor): Promise<void> => {
+      await actor.browse().hover(AppContentSecurityTabTargets.inheritanceGrantRow);
+      await actor.browse().click(AppContentSecurityTabTargets.deleteInheritanceGrantButton);
+
+      await actor.browse().waitForState(DeleteDialogTargets.deleteButton, 'visible');
+
+      const deleteResponse = actor
+        .browse()
+        .waitForResponse(
+          (r: Response) =>
+            AppContentSecurityTabTargets.deleteInheritanceGrantPathRegex.test(new URL(r.url()).pathname) &&
+            r.request().method() === 'POST'
+        );
+
+      await actor.browse().click(DeleteDialogTargets.deleteButton);
+
+      const response = await deleteResponse;
+      if (response.status() !== 200) {
+        throw new Error(`Deleting the inheritance grant failed with status ${response.status()}.`);
+      }
+
+      await actor.browse().waitForDetached(DeleteDialogTargets.dialog);
+    },
 };
