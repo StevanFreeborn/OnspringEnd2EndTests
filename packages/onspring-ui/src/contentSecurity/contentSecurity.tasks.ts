@@ -7,6 +7,7 @@ import { OptionTargets } from '../apps/apps.targets.js';
 import {
   AppContentSecurityTabTargets,
   EditContentAccessModalTargets,
+  InheritanceGrantDialogTargets,
   PermissionRuleDialogTargets,
 } from './contentSecurity.targets.js';
 
@@ -35,6 +36,13 @@ export type AddPermissionRuleOptions = {
   users?: string[];
   groups?: string[];
   roles?: string[];
+};
+
+export type AddInheritanceGrantOptions = {
+  permissionSettings?: 'Use Parent Settings' | 'Select Specific Settings';
+  referenceField: string;
+  permissions?: ('Update' | 'Delete')[];
+  applyTo?: 'All Records' | 'Records that match Logic';
 };
 
 export const ContentSecurityTasks = {
@@ -153,5 +161,52 @@ export const ContentSecurityTasks = {
       await actor.browse().waitForDetached(DeleteDialogTargets.dialog);
 
       await saveContentAccessChanges(actor);
+    },
+
+  addInheritanceGrant:
+    (options: AddInheritanceGrantOptions): Task<WebActor> =>
+    async (actor: WebActor): Promise<void> => {
+      await actor.browse().click(AppContentSecurityTabTargets.addInheritanceGrantLink);
+      await actor.browse().waitForState(InheritanceGrantDialogTargets.modal, 'visible');
+
+      if (options.permissionSettings) {
+        await actor.browse().click(InheritanceGrantDialogTargets.permissionSettingsSelect);
+        await actor.browse().click(OptionTargets.byName(options.permissionSettings));
+      }
+
+      await actor.browse().click(InheritanceGrantDialogTargets.addReferenceButton);
+      await actor.browse().waitForState(InheritanceGrantDialogTargets.referenceDropdown, 'visible');
+      await actor.browse().click(InheritanceGrantDialogTargets.referenceDropdown);
+      await actor.browse().click(OptionTargets.byName(options.referenceField));
+
+      if (options.permissions?.includes('Update')) {
+        await actor.browse().setChecked(InheritanceGrantDialogTargets.updateCheckbox, true);
+      }
+
+      if (options.permissions?.includes('Delete')) {
+        await actor.browse().setChecked(InheritanceGrantDialogTargets.deleteCheckbox, true);
+      }
+
+      if (options.applyTo) {
+        await actor.browse().click(InheritanceGrantDialogTargets.applyToSelect);
+        await actor.browse().click(OptionTargets.byName(options.applyTo));
+      }
+
+      const saveResponse = actor
+        .browse()
+        .waitForResponse(
+          (r: Response) =>
+            InheritanceGrantDialogTargets.addInheritanceGrantPathRegex.test(new URL(r.url()).pathname) &&
+            r.request().method() === 'POST'
+        );
+
+      await actor.browse().click(InheritanceGrantDialogTargets.saveButton);
+
+      const response = await saveResponse;
+      if (response.status() !== 200) {
+        throw new Error(`Saving the inheritance grant failed with status ${response.status()}.`);
+      }
+
+      await actor.browse().waitForState(InheritanceGrantDialogTargets.modal, 'hidden');
     },
 };
