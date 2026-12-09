@@ -38,18 +38,18 @@ export type AddPermissionRuleOptions = {
   roles?: string[];
 };
 
+export type InheritanceGrantPermissionSettings = 'Use Parent Settings' | 'Select Specific Settings';
+export type InheritanceGrantPermission = 'Update' | 'Delete';
+export type InheritanceGrantApplyTo = 'All Records' | 'Records that match Logic';
+
 export type AddInheritanceGrantOptions = {
-  permissionSettings?: 'Use Parent Settings' | 'Select Specific Settings';
+  permissionSettings?: InheritanceGrantPermissionSettings;
   referenceField: string;
-  permissions?: ('Update' | 'Delete')[];
-  applyTo?: 'All Records' | 'Records that match Logic';
+  permissions?: InheritanceGrantPermission[];
+  applyTo?: InheritanceGrantApplyTo;
 };
 
-export type UpdateInheritanceGrantOptions = {
-  permissionSettings?: 'Use Parent Settings' | 'Select Specific Settings';
-  permissions?: ('Update' | 'Delete')[];
-  applyTo?: 'All Records' | 'Records that match Logic';
-};
+export type UpdateInheritanceGrantOptions = Omit<AddInheritanceGrantOptions, 'referenceField'>;
 
 async function saveInheritanceGrant(actor: WebActor, pathRegex: RegExp): Promise<void> {
   const saveResponse = actor
