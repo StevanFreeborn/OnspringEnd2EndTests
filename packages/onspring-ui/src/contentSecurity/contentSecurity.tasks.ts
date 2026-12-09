@@ -1,3 +1,4 @@
+import { Response } from '@playwright/test';
 import { Task } from '@stevanfreeborn/screenplay';
 import { WebActor } from '@stevanfreeborn/screenplay-playwright';
 import { DualPaneSelector } from '../common/controls/dualPaneSelector.js';
@@ -8,6 +9,25 @@ import {
   EditContentAccessModalTargets,
   PermissionRuleDialogTargets,
 } from './contentSecurity.targets.js';
+
+async function saveContentAccessChanges(actor: WebActor): Promise<void> {
+  const saveResponse = actor
+    .browse()
+    .waitForResponse(
+      (r: Response) =>
+        EditContentAccessModalTargets.editContentAccessPathRegex.test(new URL(r.url()).pathname) &&
+        r.request().method() === 'POST'
+    );
+
+  await actor.browse().click(EditContentAccessModalTargets.saveButton);
+
+  const response = await saveResponse;
+  if (response.status() !== 200) {
+    throw new Error(`Saving content access changes failed with status ${response.status()}.`);
+  }
+
+  await actor.browse().waitForState(EditContentAccessModalTargets.modal, 'hidden');
+}
 
 export type AddPermissionRuleOptions = {
   permissions: ('Read' | 'Update' | 'Delete')[];
@@ -24,8 +44,7 @@ export const ContentSecurityTasks = {
       await actor.browse().click(AppContentSecurityTabTargets.editPermissionsLink);
       await actor.browse().click(EditContentAccessModalTargets.permissionConfigurationSelect);
       await actor.browse().click(OptionTargets.byName(permissionType));
-      await actor.browse().click(EditContentAccessModalTargets.saveButton);
-      await actor.browse().waitForState(EditContentAccessModalTargets.modal, 'hidden');
+      await saveContentAccessChanges(actor);
     },
 
   addPermissionRule:
@@ -72,8 +91,7 @@ export const ContentSecurityTasks = {
 
       await actor.browse().click(PermissionRuleDialogTargets.okButton);
       await actor.browse().waitForState(PermissionRuleDialogTargets.modal, 'hidden');
-      await actor.browse().click(EditContentAccessModalTargets.saveButton);
-      await actor.browse().waitForState(EditContentAccessModalTargets.modal, 'hidden');
+      await saveContentAccessChanges(actor);
     },
 
   updatePermissionRule:
@@ -120,8 +138,7 @@ export const ContentSecurityTasks = {
 
       await actor.browse().click(PermissionRuleDialogTargets.okButton);
       await actor.browse().waitForState(PermissionRuleDialogTargets.modal, 'hidden');
-      await actor.browse().click(EditContentAccessModalTargets.saveButton);
-      await actor.browse().waitForState(EditContentAccessModalTargets.modal, 'hidden');
+      await saveContentAccessChanges(actor);
     },
 
   deletePermissionRule:
@@ -135,7 +152,6 @@ export const ContentSecurityTasks = {
       await actor.browse().click(DeleteDialogTargets.deleteButton);
       await actor.browse().waitForDetached(DeleteDialogTargets.dialog);
 
-      await actor.browse().click(EditContentAccessModalTargets.saveButton);
-      await actor.browse().waitForState(EditContentAccessModalTargets.modal, 'hidden');
+      await saveContentAccessChanges(actor);
     },
 };

@@ -45,6 +45,7 @@ export const EditContentAccessModalTargets = {
       .getByTitle('Delete Permission Rule'),
   saveButton: (page: Page) =>
     page.getByRole('dialog', { name: /content security/i }).getByRole('button', { name: 'Save' }),
+  editContentAccessPathRegex: /\/Admin\/App\/\d+\/EditContentAccess$/,
 };
 
 export const PermissionRuleDialogTargets = {
