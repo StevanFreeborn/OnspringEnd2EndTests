@@ -1,3 +1,4 @@
+import { expect } from '@playwright/test';
 import { App, AppPermission, Permission, Role, User } from '@stevanfreeborn/onspring-models';
 import {
   AppContentSecurityTabTargets,
@@ -7,6 +8,7 @@ import {
   ContentRecordTargets,
   ContentSecurityTasks,
   ContentTasks,
+  SidebarNavTargets,
   SidebarNavTasks,
 } from '@stevanfreeborn/onspring-ui';
 import { WebActor } from '@stevanfreeborn/screenplay-playwright';
@@ -35,6 +37,22 @@ const test = base.extend<PermissionRuleTestFixtures>({
     .build(),
   testUserActor: ActorFixture.forUser().build(),
 });
+
+const accessEffectTimeout = 4 * 60_000;
+const accessEffectAssertionTimeout = 10_000;
+
+// Content security changes are applied asynchronously on the server and are
+// only reflected in a user's session when that session is established.
+// Retry with a fresh login until the expected access state is observed.
+async function verifyAccessAsUser(actor: WebActor, user: User, verify: () => Promise<void>): Promise<void> {
+  await expect(async () => {
+    if (await actor.browse().isVisible(SidebarNavTargets.userImage)) {
+      await actor.attemptsTo(SidebarNavTasks.logout());
+    }
+    await actor.attemptsTo(AuthTasks.login(user.username, user.password));
+    await verify();
+  }).toPass({ intervals: [2_000], timeout: accessEffectTimeout });
+}
 
 test.describe('permission rule', () => {
   test.beforeEach(async ({ app, sysAdminActor }) => {
@@ -127,11 +145,19 @@ test.describe('permission rule', () => {
     });
 
     await test.step('Verify the permission rule takes effect for the end user', async () => {
-      await testUserActor.attemptsTo(SidebarNavTasks.logout(), AuthTasks.login(user.username, user.password));
+      await verifyAccessAsUser(testUserActor, user, async () => {
+        await testUserActor.attemptsTo(ContentTasks.gotoView(app.id, recordId));
+        await testUserActor
+          .browse()
+          .check(ContentRecordTargets.notFoundMessage)
+          .isHidden({ timeout: accessEffectAssertionTimeout });
 
-      await testUserActor.attemptsTo(ContentTasks.gotoView(app.id, recordId));
-      await testUserActor.browse().check(ContentRecordTargets.notFoundMessage).isHidden();
-      await testUserActor.browse().check(ContentRecordTargets.editRecordButton).isHidden();
+        await testUserActor.attemptsTo(ContentTasks.gotoEdit(app.id, recordId));
+        await testUserActor
+          .browse()
+          .check(ContentRecordTargets.notFoundMessage)
+          .isVisible({ timeout: accessEffectAssertionTimeout });
+      });
     });
   });
 
@@ -165,11 +191,14 @@ test.describe('permission rule', () => {
     });
 
     await test.step('Verify the permission rule grants update access to the end user', async () => {
-      await testUserActor.attemptsTo(SidebarNavTasks.logout(), AuthTasks.login(user.username, user.password));
-
-      await testUserActor.attemptsTo(ContentTasks.gotoEdit(app.id, recordId));
-      await testUserActor.browse().check(ContentRecordTargets.notFoundMessage).isHidden();
-      await testUserActor.browse().checkPage().hasUrl(ContentRecordTargets.editPathRegex);
+      await verifyAccessAsUser(testUserActor, user, async () => {
+        await testUserActor.attemptsTo(ContentTasks.gotoEdit(app.id, recordId));
+        await testUserActor
+          .browse()
+          .check(ContentRecordTargets.notFoundMessage)
+          .isHidden({ timeout: accessEffectAssertionTimeout });
+        await testUserActor.browse().checkPage().hasUrl(ContentRecordTargets.editPathRegex);
+      });
     });
 
     await test.step('Update the permission rule', async () => {
@@ -184,13 +213,19 @@ test.describe('permission rule', () => {
     });
 
     await test.step('Verify the updated permission rule takes effect for the end user', async () => {
-      await testUserActor.attemptsTo(SidebarNavTasks.logout(), AuthTasks.login(user.username, user.password));
+      await verifyAccessAsUser(testUserActor, user, async () => {
+        await testUserActor.attemptsTo(ContentTasks.gotoView(app.id, recordId));
+        await testUserActor
+          .browse()
+          .check(ContentRecordTargets.notFoundMessage)
+          .isHidden({ timeout: accessEffectAssertionTimeout });
 
-      await testUserActor.attemptsTo(ContentTasks.gotoView(app.id, recordId));
-      await testUserActor.browse().check(ContentRecordTargets.notFoundMessage).isHidden();
-
-      await testUserActor.attemptsTo(ContentTasks.gotoEdit(app.id, recordId));
-      await testUserActor.browse().check(ContentRecordTargets.notFoundMessage).isVisible();
+        await testUserActor.attemptsTo(ContentTasks.gotoEdit(app.id, recordId));
+        await testUserActor
+          .browse()
+          .check(ContentRecordTargets.notFoundMessage)
+          .isVisible({ timeout: accessEffectAssertionTimeout });
+      });
     });
   });
 
@@ -224,13 +259,19 @@ test.describe('permission rule', () => {
     });
 
     await test.step('Verify the permission rule grants access to the end user', async () => {
-      await testUserActor.attemptsTo(SidebarNavTasks.logout(), AuthTasks.login(user.username, user.password));
+      await verifyAccessAsUser(testUserActor, user, async () => {
+        await testUserActor.attemptsTo(ContentTasks.gotoView(app.id, recordId));
+        await testUserActor
+          .browse()
+          .check(ContentRecordTargets.notFoundMessage)
+          .isHidden({ timeout: accessEffectAssertionTimeout });
 
-      await testUserActor.attemptsTo(ContentTasks.gotoView(app.id, recordId));
-      await testUserActor.browse().check(ContentRecordTargets.notFoundMessage).isHidden();
-
-      await testUserActor.attemptsTo(ContentTasks.gotoEdit(app.id, recordId));
-      await testUserActor.browse().check(ContentRecordTargets.notFoundMessage).isVisible();
+        await testUserActor.attemptsTo(ContentTasks.gotoEdit(app.id, recordId));
+        await testUserActor
+          .browse()
+          .check(ContentRecordTargets.notFoundMessage)
+          .isVisible({ timeout: accessEffectAssertionTimeout });
+      });
     });
 
     await test.step('Delete the permission rule', async () => {
@@ -244,10 +285,13 @@ test.describe('permission rule', () => {
     });
 
     await test.step('Verify deleting the permission rule revokes access for the end user', async () => {
-      await testUserActor.attemptsTo(SidebarNavTasks.logout(), AuthTasks.login(user.username, user.password));
-
-      await testUserActor.attemptsTo(ContentTasks.gotoView(app.id, recordId));
-      await testUserActor.browse().check(ContentRecordTargets.notFoundMessage).isVisible();
+      await verifyAccessAsUser(testUserActor, user, async () => {
+        await testUserActor.attemptsTo(ContentTasks.gotoView(app.id, recordId));
+        await testUserActor
+          .browse()
+          .check(ContentRecordTargets.notFoundMessage)
+          .isVisible({ timeout: accessEffectAssertionTimeout });
+      });
     });
   });
 });
