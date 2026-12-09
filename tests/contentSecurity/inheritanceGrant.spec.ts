@@ -123,4 +123,52 @@ test.describe('inheritance grant', () => {
       await sysAdminActor.browse().check(AppContentSecurityTabTargets.inheritanceGrantRow).containsText('All Records');
     });
   });
+
+  test("Delete an inheritance grant from an app's Content Security tab", async ({
+    app,
+    referencedApp,
+    sysAdminActor,
+  }) => {
+    test.info().annotations.push({
+      type: AnnotationType.TestId,
+      description: 'Test-265',
+    });
+
+    const referenceField = new ReferenceField({
+      name: FakeDataFactory.createFakeFieldName(),
+      reference: referencedApp.name,
+    });
+
+    await test.step('Create a reference field to the related app', async () => {
+      await sysAdminActor.attemptsTo(AppTasks.gotoAppLayoutTab(app.id));
+      await sysAdminActor.attemptsTo(FieldTasks.addFromGrid(referenceField));
+    });
+
+    await test.step('Add an inheritance grant to delete', async () => {
+      await sysAdminActor.attemptsTo(AppTasks.gotoAppContentSecurityTab(app.id));
+      await sysAdminActor.attemptsTo(ContentSecurityTasks.setPermissionConfiguration('Private'));
+      await sysAdminActor.attemptsTo(
+        ContentSecurityTasks.addInheritanceGrant({
+          permissionSettings: 'Select Specific Settings',
+          referenceField: referenceField.name,
+          permissions: ['Update'],
+          applyTo: 'All Records',
+        })
+      );
+      await sysAdminActor
+        .browse()
+        .check(AppContentSecurityTabTargets.inheritanceGrantRow)
+        .containsText(referenceField.name);
+    });
+
+    await test.step('Delete the inheritance grant', async () => {
+      await sysAdminActor.attemptsTo(ContentSecurityTasks.deleteInheritanceGrant());
+    });
+
+    await test.step('Verify the inheritance grant was deleted', async () => {
+      await sysAdminActor.browse().check(AppContentSecurityTabTargets.inheritanceGrantRow).isHidden();
+      await sysAdminActor.attemptsTo(AppTasks.gotoAppContentSecurityTab(app.id));
+      await sysAdminActor.browse().check(AppContentSecurityTabTargets.noInheritanceGrantsConfigured).isVisible();
+    });
+  });
 });
