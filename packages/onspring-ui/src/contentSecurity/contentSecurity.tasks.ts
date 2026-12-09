@@ -39,11 +39,11 @@ export const ContentSecurityTasks = {
       await actor.browse().waitForState(PermissionRuleDialogTargets.modal, 'visible');
 
       if (options.permissions.includes('Update')) {
-        await actor.browse().click(PermissionRuleDialogTargets.updateCheckbox);
+        await actor.browse().setChecked(PermissionRuleDialogTargets.updateCheckboxInput, true);
       }
 
       if (options.permissions.includes('Delete')) {
-        await actor.browse().click(PermissionRuleDialogTargets.deleteCheckbox);
+        await actor.browse().setChecked(PermissionRuleDialogTargets.deleteCheckboxInput, true);
       }
 
       if (options.fields?.length) {
@@ -86,20 +86,13 @@ export const ContentSecurityTasks = {
       await actor.browse().click(EditContentAccessModalTargets.editPermissionRuleButton);
       await actor.browse().waitForState(PermissionRuleDialogTargets.modal, 'visible');
 
-      const readChecked = await actor.browse().isChecked(PermissionRuleDialogTargets.readCheckbox);
-      if (readChecked !== options.permissions.includes('Read')) {
-        await actor.browse().click(PermissionRuleDialogTargets.readCheckbox);
-      }
-
-      const updateChecked = await actor.browse().isChecked(PermissionRuleDialogTargets.updateCheckboxInput);
-      if (updateChecked !== options.permissions.includes('Update')) {
-        await actor.browse().click(PermissionRuleDialogTargets.updateCheckbox);
-      }
-
-      const deleteChecked = await actor.browse().isChecked(PermissionRuleDialogTargets.deleteCheckboxInput);
-      if (deleteChecked !== options.permissions.includes('Delete')) {
-        await actor.browse().click(PermissionRuleDialogTargets.deleteCheckbox);
-      }
+      await actor.browse().setChecked(PermissionRuleDialogTargets.readCheckbox, options.permissions.includes('Read'));
+      await actor
+        .browse()
+        .setChecked(PermissionRuleDialogTargets.updateCheckboxInput, options.permissions.includes('Update'));
+      await actor
+        .browse()
+        .setChecked(PermissionRuleDialogTargets.deleteCheckboxInput, options.permissions.includes('Delete'));
 
       if (options.fields?.length) {
         await actor.attemptsTo(
