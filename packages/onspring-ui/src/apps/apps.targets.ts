@@ -4,15 +4,7 @@ import { resolveTarget, Target } from '@stevanfreeborn/screenplay-playwright';
 export type FieldsAndObjectsReportExportFormat = 'Excel' | 'PDF' | 'Microsoft Word';
 
 export type FieldsAndObjectsReportExportableField =
-  | 'Name'
-  | 'Description'
-  | 'Type'
-  | 'List Values'
-  | 'Status'
-  | 'Field Security'
-  | 'Field ID'
-  | 'Last Saved'
-  | 'Help';
+  'Name' | 'Description' | 'Type' | 'List Values' | 'Status' | 'Field Security' | 'Field ID' | 'Last Saved' | 'Help';
 
 export type ExportFieldsAndObjectsReportOptions = {
   format: FieldsAndObjectsReportExportFormat;

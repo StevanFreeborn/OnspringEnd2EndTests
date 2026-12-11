@@ -1,10 +1,7 @@
 import { Outcome, OutcomeObject } from './outcome.js';
 
 type CreateOneRecordOutcomeFrequency =
-  | 'Always on save'
-  | 'Only once per record'
-  | 'Based on a schedule'
-  | 'For each new value added';
+  'Always on save' | 'Only once per record' | 'Based on a schedule' | 'For each new value added';
 
 type CreateOneRecordOutcomeObject = Omit<OutcomeObject, 'type'> & {
   targetApp: string;

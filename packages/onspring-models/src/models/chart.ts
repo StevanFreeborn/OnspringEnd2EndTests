@@ -1,10 +1,7 @@
 import { SavedReportAsChart } from './report.js';
 
 type ChartVisibility =
-  | 'Display Chart and Report Data'
-  | 'Display Chart and Chart Data'
-  | 'Display Chart Only'
-  | 'Display Chart Data Only';
+  'Display Chart and Report Data' | 'Display Chart and Chart Data' | 'Display Chart Only' | 'Display Chart Data Only';
 
 type ChartMode = 'Simple' | 'Advanced';
 
