@@ -114,6 +114,8 @@ See the full guide in [Stagehand Documentation](tools/stagehand/README.md) for C
 
 ## Workflows
 
+Containerized workflows derive the `mcr.microsoft.com/playwright` Docker image tag automatically from `package-lock.json` (falling back to `package.json`) via the [resolve-playwright-image composite action](./.github/actions/resolve-playwright-image/action.yml) and [getPlaywrightVersion.mjs](./scripts/getPlaywrightVersion.mjs).
+
 ### [Playwright_Tests](./.github/workflows/playwright.yml)
 
 Runs Playwright tests in GitHub Actions and allows supplying an environment variable for the target environment. Only runs when manually triggered.
@@ -153,5 +155,5 @@ npm run test -- -g "Exact Test Name" --update-snapshots
 To generate platform-consistent Linux snapshots locally, run the tests using the Playwright Docker image:
 
 ```powershell
-docker run --rm --network host -v "$(pwd):/work/" -w /work/ -it mcr.microsoft.com/playwright:{PLAYWRIGHT_VERSION} /bin/bash
+docker run --rm --network host -v "$(pwd):/work/" -w /work/ -it $(node ./scripts/getPlaywrightVersion.mjs --image) /bin/bash
 ```
