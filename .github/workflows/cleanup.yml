@@ -50,11 +50,24 @@ env:
   CLOUDFLARE_ZONE_ID: ${{ secrets.CLOUDFLARE_ZONE_ID }}
   CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
 jobs:
+  resolve_playwright_image:
+    name: 'Resolve Playwright Image'
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.playwright_image.outputs.version }}
+      image: ${{ steps.playwright_image.outputs.image }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+      - name: Resolve Playwright image
+        id: playwright_image
+        uses: ./.github/actions/resolve-playwright-image
   cleanup:
     name: 'Cleanup test artifacts'
+    needs: resolve_playwright_image
     runs-on: ubuntu-latest
     container:
-      image: mcr.microsoft.com/playwright:v1.61.0-jammy
+      image: ${{ needs.resolve_playwright_image.outputs.image }}
     strategy:
       fail-fast: false
     steps:

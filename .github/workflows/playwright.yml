@@ -65,6 +65,18 @@ env:
   CLOUDFLARE_ZONE_ID: ${{ secrets.CLOUDFLARE_ZONE_ID }}
   CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
 jobs:
+  resolve_playwright_image:
+    name: 'Resolve Playwright Image'
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.playwright_image.outputs.version }}
+      image: ${{ steps.playwright_image.outputs.image }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+      - name: Resolve Playwright image
+        id: playwright_image
+        uses: ./.github/actions/resolve-playwright-image
   generate_shards:
     name: 'Generate Shards'
     runs-on: ubuntu-latest
@@ -114,9 +126,10 @@ jobs:
           echo "shards=$json_shards_array" >> $GITHUB_OUTPUT
   run_serial_tests:
     name: 'Playwright Serial Tests - ${{ github.event.inputs.environment }} - ${{ matrix.project }}'
+    needs: resolve_playwright_image
     runs-on: ubuntu-latest
     container:
-      image: mcr.microsoft.com/playwright:v1.61.0-jammy
+      image: ${{ needs.resolve_playwright_image.outputs.image }}
     strategy:
       fail-fast: false
       max-parallel: 1
@@ -164,11 +177,11 @@ jobs:
           retention-days: 1
   run_tests:
     name: 'Playwright Tests - ${{ github.event.inputs.environment }} - ${{ matrix.project }} - Shard ${{ matrix.shard }}'
-    if: ${{ !cancelled() && needs.generate_shards.result == 'success' }}
-    needs: [generate_shards, run_serial_tests]
+    if: ${{ !cancelled() && needs.resolve_playwright_image.result == 'success' && needs.generate_shards.result == 'success' }}
+    needs: [resolve_playwright_image, generate_shards, run_serial_tests]
     runs-on: ubuntu-latest
     container:
-      image: mcr.microsoft.com/playwright:v1.61.0-jammy
+      image: ${{ needs.resolve_playwright_image.outputs.image }}
     strategy:
       fail-fast: false
       max-parallel: 15
@@ -302,11 +315,11 @@ jobs:
         run: node ./scripts/createTestRunResult.mjs
   cleanup:
     name: 'Cleanup test artifacts'
-    if: ${{ !cancelled() }}
-    needs: [generate_shards, run_serial_tests, run_tests]
+    if: ${{ !cancelled() && needs.resolve_playwright_image.result == 'success' }}
+    needs: [resolve_playwright_image, generate_shards, run_serial_tests, run_tests]
     runs-on: ubuntu-latest
     container:
-      image: mcr.microsoft.com/playwright:v1.61.0-jammy
+      image: ${{ needs.resolve_playwright_image.outputs.image }}
     strategy:
       fail-fast: false
     steps:

@@ -1,0 +1,26 @@
+name: Resolve Playwright image
+description: >-
+  Resolves the @playwright/test version and matching mcr.microsoft.com/playwright
+  Docker image tag from package-lock.json (with package.json fallback).
+
+inputs:
+  distro:
+    description: Linux distribution suffix for the Playwright container image tag.
+    required: false
+    default: 'jammy'
+
+outputs:
+  version:
+    description: Resolved @playwright/test semver version.
+    value: ${{ steps.resolve.outputs.version }}
+  image:
+    description: Resolved Playwright container image tag.
+    value: ${{ steps.resolve.outputs.image }}
+
+runs:
+  using: composite
+  steps:
+    - name: Resolve Playwright version and image
+      id: resolve
+      shell: bash
+      run: node "$GITHUB_WORKSPACE/scripts/getPlaywrightVersion.mjs" --distro "${{ inputs.distro }}" --github-output
