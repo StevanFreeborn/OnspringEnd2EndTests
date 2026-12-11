@@ -581,7 +581,7 @@ async function runDefaultVerifyWorktree(
             process.stderr.write(chunk);
           },
     });
-    let parsed: VerifyJsonPayload | null = null;
+    let parsed: VerifyJsonPayload | null;
     try {
       parsed = JSON.parse(res.stdout) as VerifyJsonPayload;
     } catch {
@@ -820,8 +820,7 @@ export async function executeOrchestrator(
   try {
     const preFlightContext = gatherPreFlightContext(worktreeDir, config.brief, config.domain, config.slugTitle);
     let previousFailure:
-      | { failingStages: readonly string[]; changedFiles: readonly string[]; failureDetails: string }
-      | undefined;
+      { failingStages: readonly string[]; changedFiles: readonly string[]; failureDetails: string } | undefined;
 
     for (let attempt = 1; attempt <= config.maxAttempts; attempt++) {
       const promptContent = buildAttemptPrompt({

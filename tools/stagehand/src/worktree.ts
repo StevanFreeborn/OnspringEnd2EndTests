@@ -37,7 +37,7 @@ async function branchExists(repoRoot: string, branchName: string): Promise<boole
 
 function createDirLink(targetPath: string, linkPath: string): void {
   const linkType = process.platform === 'win32' ? 'junction' : 'dir';
-  let resolved = targetPath;
+  let resolved: string;
   try {
     resolved = fs.realpathSync(targetPath);
   } catch {
@@ -162,7 +162,7 @@ export function linkWorktreeNodeModules(repoRoot: string, worktreePath: string):
       fs.mkdirSync(dest, { recursive: true });
       const linkedInScope = new Set<string>();
 
-      let srcIsDir = false;
+      let srcIsDir: boolean;
       try {
         srcIsDir = fs.lstatSync(src).isDirectory();
       } catch {

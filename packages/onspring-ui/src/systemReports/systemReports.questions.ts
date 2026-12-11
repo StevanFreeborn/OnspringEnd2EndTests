@@ -33,15 +33,15 @@ export const SystemReportQuestions = {
   applyBillingUsageHistoryFilter:
     (filter: BillingUsageHistoryFilter): Question<WebActor, { ok: boolean; hasSeriesData: boolean }> =>
     async (actor: WebActor): Promise<{ ok: boolean; hasSeriesData: boolean }> => {
-      let lastResponse = await selectChartOption(actor, BillingReportTargets.usageHistory.dateSelector, filter.type);
-      lastResponse = await selectChartOption(
+      await selectChartOption(actor, BillingReportTargets.usageHistory.dateSelector, filter.type);
+      let lastResponse = await selectChartOption(
         actor,
         BillingReportTargets.usageHistory.incrementSelector,
         filter.increment
       );
 
       if (filter.type === 'Custom Dates') {
-        lastResponse = await enterChartDate(actor, BillingReportTargets.usageHistory.fromDateControl, filter.startDate);
+        await enterChartDate(actor, BillingReportTargets.usageHistory.fromDateControl, filter.startDate);
         lastResponse = await enterChartDate(actor, BillingReportTargets.usageHistory.toDateControl, filter.endDate);
       }
 
