@@ -95,6 +95,20 @@ class APIRequestContextDecorator implements APIRequestContext {
     this.responseCallbacks.push({ callback, condition });
   }
 
+  addCookies(cookies: Parameters<APIRequestContext['addCookies']>[0]): ReturnType<APIRequestContext['addCookies']> {
+    return this.context.addCookies(cookies);
+  }
+
+  clearCookies(
+    options?: Parameters<APIRequestContext['clearCookies']>[0]
+  ): ReturnType<APIRequestContext['clearCookies']> {
+    return this.context.clearCookies(options);
+  }
+
+  cookies(urls?: Parameters<APIRequestContext['cookies']>[0]): ReturnType<APIRequestContext['cookies']> {
+    return this.context.cookies(urls);
+  }
+
   async put(url: string, options?: RequestOptions) {
     const response = await this.context.put(url, options);
     await this.handleResponse(response);
