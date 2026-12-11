@@ -84,12 +84,7 @@ export class TempReport extends Report {
 }
 
 export type ScheduledExportFrequency =
-  | 'Every Day'
-  | 'Every Weekday'
-  | 'Every Week'
-  | 'Every Month'
-  | 'Every Year'
-  | 'Custom Schedule';
+  'Every Day' | 'Every Weekday' | 'Every Week' | 'Every Month' | 'Every Year' | 'Custom Schedule';
 
 export type ScheduledExportCustomSchedule = {
   quantity: number;
@@ -464,10 +459,7 @@ export class SavedReportAsGanttChart extends SavedReport {
 }
 
 type PointMapVisibility =
-  | 'Display Map and Report Data'
-  | 'Display Map and Map Data'
-  | 'Display Map Only'
-  | 'Display Map Data Only';
+  'Display Map and Report Data' | 'Display Map and Map Data' | 'Display Map Only' | 'Display Map Data Only';
 
 type PointMapColorBasedOn = 'Selected Color';
 

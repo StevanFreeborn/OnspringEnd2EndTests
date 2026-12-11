@@ -102,15 +102,13 @@ async function selectRuleOperator(
 }
 
 async function addRule(actor: WebActor, controlTarget: Target, rule: Rule, frameOwner?: FrameOwner): Promise<void> {
-  if (
-    !(
-      rule instanceof TextRule ||
-      rule instanceof TextRuleWithValue ||
-      rule instanceof ListRuleWithValues ||
-      rule instanceof AutoNumberRuleWithValue ||
-      rule instanceof DateRule
-    )
-  ) {
+  if (!(
+    rule instanceof TextRule ||
+    rule instanceof TextRuleWithValue ||
+    rule instanceof ListRuleWithValues ||
+    rule instanceof AutoNumberRuleWithValue ||
+    rule instanceof DateRule
+  )) {
     throw new Error('Unsupported Rule Type');
   }
 

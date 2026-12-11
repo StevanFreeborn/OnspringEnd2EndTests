@@ -141,8 +141,7 @@ export class SingleValueKeyMetric extends KeyMetric {
 type PercentOrNumberDisplay = 'Value as Percentage' | 'Value as Number';
 
 type TotalSource =
-  | { type: 'Static'; totalValue: number }
-  | { type: 'Dynamic'; appOrSurvey: string; fieldSource: FieldSource };
+  { type: 'Static'; totalValue: number } | { type: 'Dynamic'; appOrSurvey: string; fieldSource: FieldSource };
 
 type DialGaugeKeyMetricObject = Omit<KeyMetricObject, 'type'> & {
   valueRanges: ValueRange[];

@@ -4,13 +4,7 @@ import { Target } from '@stevanfreeborn/screenplay-playwright';
 export type SystemReportSortDirection = 'ascending' | 'descending';
 
 export type SystemReportDatePreset =
-  | 'All Dates'
-  | 'Last 24 Hours'
-  | 'Last 2 Days'
-  | 'Last 5 Days'
-  | 'Last 7 Days'
-  | 'Last 14 Days'
-  | 'Last Month';
+  'All Dates' | 'Last 24 Hours' | 'Last 2 Days' | 'Last 5 Days' | 'Last 7 Days' | 'Last 14 Days' | 'Last Month';
 
 export type SystemReportDateFilter = { type: SystemReportDatePreset } | { type: 'Custom Dates'; from: Date; to: Date };
 
@@ -124,12 +118,7 @@ export type EmailConfigFilter = {
 };
 
 export type EmailConfigSortColumn =
-  | 'App/Survey Name'
-  | 'Email Type'
-  | 'Item Name'
-  | 'Current From Name'
-  | 'Current From Address'
-  | 'From Address Status';
+  'App/Survey Name' | 'Email Type' | 'Item Name' | 'Current From Name' | 'Current From Address' | 'From Address Status';
 
 export type EmailHistoryType =
   | 'Admin Report Export'
@@ -163,13 +152,7 @@ export type EmailHistoryType =
   | 'Workflow Finish';
 
 export type EmailHistorySortColumn =
-  | 'Email Type'
-  | 'To Name'
-  | 'To Address'
-  | 'From Address'
-  | 'Subject'
-  | 'Time Created'
-  | 'Time Sent';
+  'Email Type' | 'To Name' | 'To Address' | 'From Address' | 'Subject' | 'Time Created' | 'Time Sent';
 
 export type InvalidFormulasSortColumn = 'App/Survey Name' | 'Field Name' | 'Last Saved';
 
